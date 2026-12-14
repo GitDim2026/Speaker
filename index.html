@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SaloniCup Speaker Log - Δημήτρης</title>
   <script>
-    document.write('<scr'+'ipt src="https://unpkg.com' + '@supabase/supabase-js@2"></scr'+'ipt>');
-    document.write('<scr'+'ipt src="https://jsdelivr.net' + 'npm/chart.js"></scr'+'ipt>');
+    var sl = String.fromCharCode(47);
+    document.write('<scr'+'ipt src="https:' + sl + sl + 'unpkg.com' + sl + '@supabase' + sl + 'supabase-js@2"></scr'+'ipt>');
+    document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'chart.js"></scr'+'ipt>');
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -250,7 +251,8 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://' + 'zzrveycoozhrrcjhpxsl' + '.supabase.co';
+    var sl2 = String.fromCharCode(47);
+    const SUPABASE_URL = 'https:' + sl2 + sl2 + 'zzrveycoozhrrcjhpxsl' + '.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_vshfd1BPp0UX_NwLNtZ25g_MZU6n04U';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -481,7 +483,7 @@
       }
 
       alert('Αποθηκεύτηκε επιτυχώς!');
-      location.reload();
+      loadAllData();
     }
 
     async function saveExpense() {
@@ -493,7 +495,9 @@
       if (payload.amount <= 0) return alert('Βάλε ποσό!');
       const { error } = await db.from('expenses').insert([payload]);
       if (error) return alert('Σφάλμα: ' + error.message);
-      location.reload();
+      document.getElementById('expAmount').value = '';
+      document.getElementById('expDesc').value = '';
+      loadAllData();
     }
 
     async function saveOtherSpeakers() {
@@ -502,7 +506,7 @@
       const { error } = await db.from('other_speakers').insert([payload]);
       if (error) return alert('Σφάλμα: ' + error.message);
       alert('Αποθηκεύτηκε!');
-      location.reload();
+      loadAllData();
     }
 
     async function deleteMatchLog(id) {
@@ -679,7 +683,6 @@
     }
 
     function renderCharts(logs, myTotal, spTotals) {
-      if (typeof Chart === 'undefined') return;
       const sundays = logs.filter(l => l.day_name === 'ΚΥΡΙΑΚΗ');
       const weekLabels = sundays.map(s => s.match_date.slice(5));
       const weekMatches = sundays.map(s => {
