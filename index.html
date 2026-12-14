@@ -39,9 +39,10 @@
     .mini-box span { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 4px; }
     .hour-btn { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; padding: 8px; font-size: 12px; }
     .hour-btn.selected { background: #065f46; border-color: #10b981; color: #6ee7b7; }
-    .row-item { display: flex; justify-content: space-between; background: #0f172a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+    .row-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
     .big-num { font-size: 26px; font-weight: 900; color: #10b981; margin-top: 4px; }
     .smart-box { background: linear-gradient(135deg, #064e3b 0%, #1e293b 100%); border: 1px solid #10b981; }
+    .section-divider { border-top: 1px dashed #334155; margin: 22px 0; padding-top: 18px; }
   </style>
 </head>
 <body>
@@ -74,76 +75,14 @@
     </header>
 
     <nav>
-      <button id="tab-add" class="active" onclick="switchTab('add')">+ Καταγραφή</button>
-      <button id="tab-stats" onclick="switchTab('stats')">Στατιστικά</button>
+      <button id="tab-home" class="active" onclick="switchTab('home')">Αρχική</button>
       <button id="tab-finance" onclick="switchTab('finance')">Ταμείο €</button>
       <button id="tab-team" onclick="switchTab('team')">Υπόλοιποι</button>
     </nav>
 
     <main>
-      <section id="view-add">
-        <div class="card smart-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong style="font-size:14px; color:#6ee7b7;">🎤 Φωνή / Έξυπνο Κείμενο</strong>
-            <button type="button" id="micBtn" class="btn-sm" style="background:#10b981; color:#fff;" onclick="startVoice()">🎙️ Μίλα τώρα</button>
-          </div>
-          <textarea id="smartText" rows="2" placeholder="Π.χ. Κυριακή 20 Δεκεμβρίου έπαιξα 2 Liga, 1 Master, γήπεδο 3 και 4, 20:00, 21:15. Γιάννης 4, Γιώργος 3"></textarea>
-          <button type="button" class="btn-sm" style="width:100%; margin-top:8px; padding:8px;" onclick="parseSmartText()">✨ Αυτόματη Συμπλήρωση Φόρμας</button>
-        </div>
-
-        <div class="card">
-          <h2>Στοιχεία Ημέρας (Δημήτρης)</h2>
-          <div class="grid-2">
-            <div>
-              <label>Ημερομηνία</label>
-              <input type="date" id="matchDate" onchange="updateDayName()">
-            </div>
-            <div>
-              <label>Ημέρα</label>
-              <input type="text" id="dayName" readonly style="color:#94a3b8;">
-            </div>
-          </div>
-
-          <label>Αγώνες ανά Κατηγορία</label>
-          <div class="grid-5">
-            <div class="mini-box"><span>LIGA</span><input type="number" id="c-liga" value="0" min="0" oninput="calcAuto()"></div>
-            <div class="mini-box"><span>MASTER</span><input type="number" id="c-master" value="0" min="0" oninput="calcAuto()"></div>
-            <div class="mini-box"><span>TROPHY</span><input type="number" id="c-trophy" value="0" min="0" oninput="calcAuto()"></div>
-            <div class="mini-box"><span>FANTASY</span><input type="number" id="c-fantasy" value="0" min="0" oninput="calcAuto()"></div>
-            <div class="mini-box"><span>LEGENDS</span><input type="number" id="c-legends" value="0" min="0" oninput="calcAuto()"></div>
-          </div>
-
-          <label>Γήπεδα</label>
-          <div class="grid-3">
-            <div class="mini-box"><span>ΓΗΠ 3</span><input type="number" id="f-3" value="0" min="0"></div>
-            <div class="mini-box"><span>ΓΗΠ 4</span><input type="number" id="f-4" value="0" min="0"></div>
-            <div class="mini-box"><span>ΓΗΠ 5</span><input type="number" id="f-5" value="0" min="0"></div>
-          </div>
-
-          <label>Ώρες Αγώνων</label>
-          <div class="grid-4" id="hoursContainer"></div>
-
-          <div class="grid-2" style="margin-top:8px;">
-            <div>
-              <label>Extra €</label>
-              <input type="number" id="extraEur" value="0" oninput="calcAuto()">
-            </div>
-            <div>
-              <label>Σύνολο Ημέρας €</label>
-              <input type="number" id="totalEur" value="0" style="color:#34d399; border-color:#10b981;">
-            </div>
-          </div>
-
-          <details style="margin-top:14px; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
-            <summary style="font-size:12px; color:#38bdf8; cursor:pointer; font-weight:bold;">+ Αγώνες Υπόλοιπων Speakers (αν αναφέρθηκαν)</summary>
-            <div class="grid-3" id="quickSpeakersInputs" style="margin-top:10px;"></div>
-          </details>
-
-          <button class="btn-green" onclick="saveAllFromMainForm()">Αποθήκευση</button>
-        </div>
-      </section>
-
-      <section id="view-stats" class="hidden">
+      <section id="view-home">
+        <!-- 1. ΠΡΩΤΑ ΤΑ ΣΤΑΤΙΣΤΙΚΑ -->
         <div class="grid-2" style="margin-bottom:14px;">
           <div class="card" style="text-align:center; margin:0;">
             <span class="sub">ΣΥΝΟΛΟ ΑΓΩΝΩΝ</span>
@@ -167,8 +106,74 @@
         </div>
 
         <div class="card">
-          <h3>Πρόσφατες Καταγραφές</h3>
+          <h3>Πρόσφατες Καταγραφές & Σχόλια</h3>
           <div id="recent-logs"></div>
+        </div>
+
+        <!-- 2. ΑΠΟ ΚΑΤΩ Ο ΠΙΝΑΚΑΣ ΓΙΑ ΝΕΕΣ ΚΑΤΑΧΩΡΗΣΕΙΣ -->
+        <div class="section-divider">
+          <div class="card smart-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:14px; color:#6ee7b7;">🎤 Νέα Καταχώρηση (Φωνή / Κείμενο)</strong>
+              <button type="button" id="micBtn" class="btn-sm" style="background:#10b981; color:#fff;" onclick="startVoice()">🎙️ Μίλα τώρα</button>
+            </div>
+            <textarea id="smartText" rows="2" placeholder="Π.χ. Δευτέρα 14 Δεκεμβρίου έπαιξα 2 Liga, 1 Master, γήπεδο 3 και 4, 20:00, 21:15, σχόλια τελικός κυπέλλου. Γιάννης 4, Γιώργος 3"></textarea>
+            <button type="button" class="btn-sm" style="width:100%; margin-top:8px; padding:8px;" onclick="parseSmartText()">✨ Αυτόματη Συμπλήρωση Φόρμας</button>
+          </div>
+
+          <div class="card">
+            <h2>+ Καταχώρηση Αγώνων (Δημήτρης)</h2>
+            <div class="grid-2">
+              <div>
+                <label>Ημερομηνία</label>
+                <input type="date" id="matchDate" onchange="updateDayName()">
+              </div>
+              <div>
+                <label>Ημέρα</label>
+                <input type="text" id="dayName" readonly style="color:#94a3b8;">
+              </div>
+            </div>
+
+            <label>Αγώνες ανά Κατηγορία</label>
+            <div class="grid-5">
+              <div class="mini-box"><span>LIGA</span><input type="number" id="c-liga" value="0" min="0" oninput="calcAuto()"></div>
+              <div class="mini-box"><span>MASTER</span><input type="number" id="c-master" value="0" min="0" oninput="calcAuto()"></div>
+              <div class="mini-box"><span>TROPHY</span><input type="number" id="c-trophy" value="0" min="0" oninput="calcAuto()"></div>
+              <div class="mini-box"><span>FANTASY</span><input type="number" id="c-fantasy" value="0" min="0" oninput="calcAuto()"></div>
+              <div class="mini-box"><span>LEGENDS</span><input type="number" id="c-legends" value="0" min="0" oninput="calcAuto()"></div>
+            </div>
+
+            <label>Γήπεδα</label>
+            <div class="grid-3">
+              <div class="mini-box"><span>ΓΗΠ 3</span><input type="number" id="f-3" value="0" min="0"></div>
+              <div class="mini-box"><span>ΓΗΠ 4</span><input type="number" id="f-4" value="0" min="0"></div>
+              <div class="mini-box"><span>ΓΗΠ 5</span><input type="number" id="f-5" value="0" min="0"></div>
+            </div>
+
+            <label>Ώρες Αγώνων</label>
+            <div class="grid-4" id="hoursContainer"></div>
+
+            <div class="grid-2" style="margin-top:8px;">
+              <div>
+                <label>Extra €</label>
+                <input type="number" id="extraEur" value="0" oninput="calcAuto()">
+              </div>
+              <div>
+                <label>Σύνολο Ημέρας €</label>
+                <input type="number" id="totalEur" value="0" style="color:#34d399; border-color:#10b981;">
+              </div>
+            </div>
+
+            <label>Σχόλια / Σημειώσεις Αγώνων</label>
+            <input type="text" id="matchNotes" placeholder="Π.χ. Τελικός κυπέλλου, διαιτητής, παρατηρήσεις...">
+
+            <details style="margin-top:14px; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
+              <summary style="font-size:12px; color:#38bdf8; cursor:pointer; font-weight:bold;">+ Αγώνες Υπόλοιπων Speakers (αν αναφέρθηκαν)</summary>
+              <div class="grid-3" id="quickSpeakersInputs" style="margin-top:10px;"></div>
+            </details>
+
+            <button class="btn-green" onclick="saveAllFromMainForm()">Αποθήκευση Καταχώρησης</button>
+          </div>
         </div>
       </section>
 
@@ -322,8 +327,14 @@
     }
 
     function parseSmartText() {
-      const raw = document.getElementById('smartText').value.toLowerCase();
+      const original = document.getElementById('smartText').value;
+      const raw = original.toLowerCase();
       if (!raw.trim()) return;
+
+      const noteMatch = original.match(/(?:σχόλια|σχολια|σημείωση|σημειωση|σημειώσεις|σημειωσεις)[:\s]+([^.]+)/i);
+      if (noteMatch) {
+        document.getElementById('matchNotes').value = noteMatch[1].trim();
+      }
 
       const months = { 'ιανουαρ': '01', 'φεβρουαρ': '02', 'μαρτ': '03', 'απριλ': '04', 'μαι': '05', 'μαΐ': '05', 'ιουν': '06', 'ιουλ': '07', 'αυγουστ': '08', 'σεπτεμβρ': '09', 'οκτωβρ': '10', 'νοεμβρ': '11', 'δεκεμβρ': '12' };
       const dateSlash = raw.match(/(\d{1,2})\/(\d{1,2})/);
@@ -332,7 +343,7 @@
         updateDayName();
       } else {
         for (const [mKey, mVal] of Object.entries(months)) {
-          const mMatch = raw.match(new RegExp(`(\\d{1,2})\\s+${mKey}`));
+          const mMatch = raw.match(new RegExp(`(\d{1,2})\s+${mKey}`));
           if (mMatch) {
             document.getElementById('matchDate').value = `2026-${mVal}-${mMatch[1].padStart(2, '0')}`;
             updateDayName();
@@ -350,16 +361,16 @@
       ];
       catPatterns.forEach(c => {
         for (const w of c.words) {
-          const m = raw.match(new RegExp(`(\\d+)\\s+${w}`));
+          const m = raw.match(new RegExp(`(\d+)\s+${w}`));
           if (m) { document.getElementById(c.id).value = parseInt(m[1]); break; }
         }
       });
 
       [3, 4, 5].forEach(fNum => {
-        const countBefore = raw.match(new RegExp(`(\\d+)\\s+(?:αγώνες\\s+)?(?:στο\\s+)?γήπεδο\\s+${fNum}`));
+        const countBefore = raw.match(new RegExp(`(\d+)\s+(?:αγώνες\s+)?(?:στο\s+)?γήπεδο\s+${fNum}`));
         if (countBefore) {
           document.getElementById('f-' + fNum).value = parseInt(countBefore[1]);
-        } else if (new RegExp(`γήπεδο\\s+${fNum}`).test(raw) || new RegExp(`γήπεδα.*${fNum}`).test(raw)) {
+        } else if (new RegExp(`γήπεδο\s+${fNum}`).test(raw) || new RegExp(`γήπεδα.*${fNum}`).test(raw)) {
           if (parseInt(document.getElementById('f-' + fNum).value) === 0) document.getElementById('f-' + fNum).value = 1;
         }
       });
@@ -370,7 +381,7 @@
 
       SPEAKERS.forEach(s => {
         for (const al of s.aliases) {
-          const m = raw.match(new RegExp(`${al}\\s+(\\d+)`));
+          const m = raw.match(new RegExp(`${al}\s+(\d+)`));
           if (m) { document.getElementById('qsp-' + s.key).value = parseInt(m[1]); break; }
         }
       });
@@ -396,7 +407,7 @@
     }
 
     function switchTab(tab) {
-      ['add', 'stats', 'finance', 'team'].forEach(t => {
+      ['home', 'finance', 'team'].forEach(t => {
         document.getElementById('view-' + t).classList.add('hidden');
         document.getElementById('tab-' + t).classList.remove('active');
       });
@@ -419,7 +430,8 @@
         field_5: parseInt(document.getElementById('f-5').value) || 0,
         hours: selectedHours,
         extra_eur: parseFloat(document.getElementById('extraEur').value) || 0,
-        total_eur: parseFloat(document.getElementById('totalEur').value) || 0
+        total_eur: parseFloat(document.getElementById('totalEur').value) || 0,
+        notes: document.getElementById('matchNotes').value.trim()
       };
 
       const myMatches = payload.liga + payload.master + payload.trophy + payload.fantasy + payload.legends;
@@ -512,7 +524,14 @@
 
       document.getElementById('recent-logs').innerHTML = logs.slice(0, 10).map(r => {
         const dSum = r.liga + r.master + r.trophy + r.fantasy + r.legends;
-        return `<div class="row-item"><span>${r.day_name} (${r.match_date})</span><span><b>${dSum} αγ.</b> • <b style="color:#34d399;">${r.total_eur}€</b></span></div>`;
+        const noteHtml = r.notes ? `<div style="font-size:11px; color:#94a3b8; margin-top:3px;">📝 ${r.notes}</div>` : '';
+        return `<div class="row-item" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between;">
+            <span>${r.day_name} (${r.match_date})</span>
+            <span><b>${dSum} αγ.</b> • <b style="color:#34d399;">${r.total_eur}€</b></span>
+          </div>
+          ${noteHtml}
+        </div>`;
       }).join('');
 
       const totalExp = exps.reduce((a, b) => a + Number(b.amount), 0);
