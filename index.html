@@ -8,7 +8,6 @@
     var sl = String.fromCharCode(47);
     document.write('<scr'+'ipt src="https:' + sl + sl + 'unpkg.com' + sl + '@supabase' + sl + 'supabase-js@2"></scr'+'ipt>');
     document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'chart.js"></scr'+'ipt>');
-    document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'tesseract.js@5' + sl + 'dist' + sl + 'tesseract.min.js"></scr'+'ipt>');
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -55,7 +54,6 @@
     .cal-day.has-note { border-color: #f59e0b; }
     .cal-pill { background: #10b981; color: #020617; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
     .ocr-item { display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 8px; border-radius: 8px; border: 1px solid #334155; margin-top: 6px; font-size: 12px; cursor: pointer; }
-    .paste-zone { border: 1px dashed #38bdf8; background: #02061788; color: #7dd3fc; text-align: center; padding: 8px; border-radius: 8px; font-size: 11px; margin-bottom: 8px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -98,25 +96,19 @@
     <main>
       <section id="view-add">
         <div class="card smart-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px; flex-wrap:wrap;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
             <strong style="font-size:13px; color:#6ee7b7;">⚡ Γρήγορη Εισαγωγή</strong>
-            <div style="display:flex; gap:5px;">
-              <button type="button" class="btn-sm" style="background:#0284c7; color:#fff;" onclick="pasteFromClipboard()">📋 Επικόλληση PrtSc</button>
-              <button type="button" class="btn-sm" style="background:#334155; color:#fff;" onclick="document.getElementById('ocrFile').click()">📷 Αρχείο</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-sm" style="background:#0284c7; color:#fff;" onclick="pasteTextFromClipboard()">📋 Επικόλληση SalonicApp</button>
               <button type="button" id="micBtn" class="btn-sm" style="background:#10b981; color:#fff;" onclick="startVoice()">🎙️ Φωνή</button>
             </div>
           </div>
-          <div class="paste-zone" onclick="pasteFromClipboard()">
-            💡 Πάτα <b>PrtSc</b> στο SalonicApp και κάνε <b>Ctrl + V</b> οπουδήποτε εδώ (ή πάτα <b>📋 Επικόλληση PrtSc</b>)
-          </div>
-          <input type="file" id="ocrFile" accept="image/*" class="hidden" onchange="scanScreenshot(event)">
-          <div id="ocrStatus" class="sub hidden" style="color:#fde047; margin-bottom:8px;">⏳ Ανάγνωση screenshot... Περίμενε 3-5 δευτερόλεπτα...</div>
-          <div id="ocrResultsBox" class="hidden" style="margin-bottom:10px; background:#020617; padding:10px; border-radius:10px; border:1px solid #0284c7;">
+          <textarea id="smartText" rows="3" oninput="parseSmartText()" placeholder="Στο SalonicApp πάτα Ctrl+A ➔ Ctrl+C, και πάτα πάνω το μπλε κουμπί 📋 Επικόλληση SalonicApp (ή Ctrl+V εδώ)!"></textarea>
+          <div id="ocrResultsBox" class="hidden" style="margin-top:10px; background:#020617; padding:10px; border-radius:10px; border:1px solid #0284c7;">
             <strong style="font-size:12px; color:#38bdf8;">✅ Τίκαρε τα δικά σου παιχνίδια:</strong>
             <div id="ocrMatchesList"></div>
           </div>
-          <textarea id="smartText" rows="2" placeholder="Ή πες / γράψε: Κυριακή 20/12 έπαιξα 2 Liga, γήπεδο 4, 20:30, 21:15. Γιάννης 3"></textarea>
-          <button type="button" class="btn-sm" style="width:100%; margin-top:8px; padding:8px;" onclick="parseSmartText()">✨ Αυτόματη Συμπλήρωση Φόρμας</button>
+          <button type="button" class="btn-sm" style="width:100%; margin-top:8px; padding:8px;" onclick="parseSmartText()">✨ Ανάλυση & Συμπλήρωση Φόρμας</button>
         </div>
 
         <div class="card">
@@ -293,7 +285,7 @@
     let calMonth = 11;
     let weeklyChartInst = null;
     let speakersChartInst = null;
-    let scannedMatches = [];
+    let parsedSalonicAppMatches = [];
 
     function formatGR(isoDate) {
       if (!isoDate || !isoDate.includes('-')) return isoDate;
@@ -307,32 +299,14 @@
       if (session) showApp();
     };
 
-    // Αυτόματη αναγνώριση Ctrl + V εικόνας οπουδήποτε στη σελίδα
-    window.addEventListener('paste', (e) => {
-      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-      for (const item of items) {
-        if (item.type.indexOf('image') === 0) {
-          const blob = item.getAsFile();
-          processImageBlob(blob);
-          break;
-        }
-      }
-    });
-
-    async function pasteFromClipboard() {
+    async function pasteTextFromClipboard() {
       try {
-        const clipboardItems = await navigator.clipboard.read();
-        for (const item of clipboardItems) {
-          const imgType = item.types.find(t => t.startsWith('image/'));
-          if (imgType) {
-            const blob = await item.getType(imgType);
-            processImageBlob(blob);
-            return;
-          }
-        }
-        alert('Δεν βρέθηκε εικόνα στο πρόχειρο! Πάτα πρώτα PrtSc (Print Screen) και ξαναδοκίμασε.');
+        const text = await navigator.clipboard.readText();
+        if (!text) return alert('Το πρόχειρο είναι άδειο! Πάτα πρώτα Ctrl+A και Ctrl+C στο SalonicApp.');
+        document.getElementById('smartText').value = text;
+        parseSmartText();
       } catch (err) {
-        alert('Πάτα απευθείας Ctrl + V από το πληκτρολόγιό σου για επικόλληση!');
+        alert('Κάνε κλικ μέσα στο κουτί κειμένου και πάτα Ctrl + V!');
       }
     }
 
@@ -387,86 +361,6 @@
       });
     }
 
-    function scanScreenshot(event) {
-      const file = event.target.files[0];
-      if (file) processImageBlob(file);
-    }
-
-    async function processImageBlob(imageFile) {
-      const statusEl = document.getElementById('ocrStatus');
-      const boxEl = document.getElementById('ocrResultsBox');
-      const listEl = document.getElementById('ocrMatchesList');
-
-      statusEl.classList.remove('hidden');
-      boxEl.classList.add('hidden');
-
-      try {
-        const result = await Tesseract.recognize(imageFile, 'eng+ell');
-        const text = result.data.text;
-
-        const isoMatch = text.match(/202\d-\d{2}-\d{2}/);
-        if (isoMatch) {
-          document.getElementById('matchDate').value = isoMatch[0];
-          updateDayName();
-        }
-
-        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 4);
-        scannedMatches = [];
-        let currentCat = 'liga';
-
-        lines.forEach(line => {
-          const low = line.toLowerCase();
-          if (low.includes('liga')) currentCat = 'liga';
-          else if (low.includes('master')) currentCat = 'master';
-          else if (low.includes('trophy')) currentCat = 'trophy';
-          else if (low.includes('fantasy')) currentCat = 'fantasy';
-          else if (low.includes('legends')) currentCat = 'legends';
-
-          const scoreMatch = line.match(/([A-Za-zΑ-Ωα-ω0-9\s\.]+?)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})\s+([A-Za-zΑ-Ωα-ω0-9\s\.]+)/);
-          if (scoreMatch) {
-            const cleanText = `${scoreMatch[1].trim()} - ${scoreMatch[4].trim()}: ${scoreMatch[2]}–${scoreMatch[3]}`;
-            scannedMatches.push({ text: cleanText, cat: currentCat });
-          }
-        });
-
-        statusEl.classList.add('hidden');
-        if (scannedMatches.length === 0) {
-          alert('Δεν εντοπίστηκαν καθαρά σκορ στην εικόνα. Δοκίμασε πιο κοντινό PrtSc (Win+Shift+S) μόνο στα παιχνίδια!');
-          return;
-        }
-
-        listEl.innerHTML = scannedMatches.map((m, idx) => `
-          <label class="ocr-item">
-            <input type="checkbox" id="ocr-chk-${idx}" onchange="applyScannedSelection()" style="width:16px; height:16px;">
-            <span><b>[${m.cat.toUpperCase()}]</b> ${m.text}</span>
-          </label>
-        `).join('');
-        boxEl.classList.remove('hidden');
-      } catch (err) {
-        statusEl.classList.add('hidden');
-        alert('Σφάλμα ανάγνωσης εικόνας: ' + err.message);
-      }
-    }
-
-    function applyScannedSelection() {
-      let counts = { liga: 0, master: 0, trophy: 0, fantasy: 0, legends: 0 };
-      let notesArr = [];
-
-      scannedMatches.forEach((m, idx) => {
-        const chk = document.getElementById('ocr-chk-' + idx);
-        if (chk && chk.checked) {
-          counts[m.cat]++;
-          notesArr.push(m.text);
-        }
-      });
-
-      Object.keys(counts).forEach(k => {
-        document.getElementById('c-' + k).value = counts[k];
-      });
-      document.getElementById('matchNotes').value = notesArr.join(' | ');
-      calcAuto();
-    }
-
     function toggleHour(h, forceState = null) {
       const btn = document.getElementById('hbtn-' + h);
       if (!btn) return;
@@ -496,9 +390,17 @@
     }
 
     function parseSmartText() {
-      const raw = document.getElementById('smartText').value.toLowerCase();
+      const fullText = document.getElementById('smartText').value;
+      const raw = fullText.toLowerCase();
       if (!raw.trim()) return;
 
+      // Έλεγχος αν το κείμενο προέρχεται από το SalonicApp (περιέχει κατηγορίες ή Γηπ. ή Παρακολούθηση ροής)
+      if (raw.includes('salonicapp') || raw.includes('παρακολούθηση') || raw.includes('γηπ') || raw.includes('liga salonicup') || raw.includes('legends league')) {
+        parseSalonicAppCopyPaste(fullText);
+        return;
+      }
+
+      // Κανονική ανάλυση φωνής / ελεύθερου κειμένου
       const months = { 'ιανουαρ': '01', 'φεβρουαρ': '02', 'μαρτ': '03', 'απριλ': '04', 'μαι': '05', 'μαΐ': '05', 'ιουν': '06', 'ιουλ': '07', 'αυγουστ': '08', 'σεπτεμβρ': '09', 'οκτωβρ': '10', 'νοεμβρ': '11', 'δεκεμβρ': '12' };
       const dateSlash = raw.match(/(\d{1,2})\/(\d{1,2})/);
       if (dateSlash) {
@@ -548,6 +450,103 @@
         }
       });
 
+      calcAuto();
+    }
+
+    function parseSalonicAppCopyPaste(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
+      parsedSalonicAppMatches = [];
+      let currentCat = 'liga';
+
+      const ignoreWords = ['ΤΕΛ', 'LIVE', 'ΗΜΙΧ', 'ΑΓΩΝΕΣ', 'ΒΑΘΜΟΛΟΓΙΑ', 'ΝΕΑ', 'ΕΙΣΟΔΟΣ', 'LIVESCORE', 'SALONICAPP', 'ΣΗΜΕΡΑ'];
+
+      for (let i = 0; i < lines.length; i++) {
+        const low = lines[i].toLowerCase();
+        if (low.includes('liga salonicup') || low === 'liga') { currentCat = 'liga'; continue; }
+        if (low.includes('master league') || low === 'master') { currentCat = 'master'; continue; }
+        if (low.includes('skg trophy') || low.includes('trophy')) { currentCat = 'trophy'; continue; }
+        if (low.includes('fantasy league') || low === 'fantasy') { currentCat = 'fantasy'; continue; }
+        if (low.includes('legends league') || low === 'legends') { currentCat = 'legends'; continue; }
+
+        // Περίπτωση 1: Σκορ στην ίδια γραμμή π.χ. "Raidestos Fc 5 - 4 Pistol Rovers"
+        const sameLine = lines[i].match(/^(.+?)\s+(\d{1,2})\s*[-–—:]\s*(\d{1,2})\s+(.+)$/);
+        // Περίπτωση 2: Σκορ μόνο του σε γραμμή π.χ. "5 - 4" ή "5-4"
+        const scoreOnly = lines[i].match(/^(\d{1,2})\s*[-–—:]\s*(\d{1,2})$/);
+
+        if (sameLine && !sameLine[1].includes('/') && sameLine[1].length > 1 && sameLine[4].length > 1) {
+          let fieldNum = null;
+          for (let j = 1; j <= 4 && (i + j) < lines.length; j++) {
+            const fMatch = lines[i + j].match(/Γηπ\.?\s*([345])/i);
+            if (fMatch) { fieldNum = parseInt(fMatch[1]); break; }
+          }
+          parsedSalonicAppMatches.push({
+            text: `${sameLine[1].trim()} – ${sameLine[4].trim()}: ${sameLine[2]}–${sameLine[3]}`,
+            cat: currentCat,
+            field: fieldNum
+          });
+        } else if (scoreOnly && i > 0) {
+          // Ψάχνουμε την ομάδα Α πάνω από το σκορ
+          let teamA = '';
+          for (let k = i - 1; k >= Math.max(0, i - 3); k--) {
+            const cand = lines[k];
+            if (!ignoreWords.includes(cand.toUpperCase()) && !cand.includes('Γηπ') && !cand.includes('Παρακολούθηση') && !cand.match(/^\d{2}:\d{2}$/)) {
+              teamA = cand;
+              break;
+            }
+          }
+          // Ψάχνουμε την ομάδα Β και το γήπεδο κάτω από το σκορ
+          let teamB = '';
+          let fieldNum = null;
+          for (let j = 1; j <= 5 && (i + j) < lines.length; j++) {
+            const cand = lines[i + j];
+            const fMatch = cand.match(/Γηπ\.?\s*([345])/i);
+            if (fMatch) { fieldNum = parseInt(fMatch[1]); continue; }
+            if (!teamB && !ignoreWords.includes(cand.toUpperCase()) && !cand.includes('Παρακολούθηση') && !cand.match(/^\d{2}:\d{2}$/)) {
+              teamB = cand;
+            }
+          }
+          if (teamA && teamB && !teamA.includes('/')) {
+            parsedSalonicAppMatches.push({
+              text: `${teamA} – ${teamB}: ${scoreOnly[1]}–${scoreOnly[2]}`,
+              cat: currentCat,
+              field: fieldNum
+            });
+          }
+        }
+      }
+
+      const boxEl = document.getElementById('ocrResultsBox');
+      const listEl = document.getElementById('ocrMatchesList');
+      if (parsedSalonicAppMatches.length > 0) {
+        listEl.innerHTML = parsedSalonicAppMatches.map((m, idx) => `
+          <label class="ocr-item">
+            <input type="checkbox" id="ocr-chk-${idx}" onchange="applySalonicAppSelection()" style="width:16px; height:16px;">
+            <span><b>[${m.cat.toUpperCase()}]</b> ${m.text} ${m.field ? `(Γηπ. ${m.field})` : ''}</span>
+          </label>
+        `).join('');
+        boxEl.classList.remove('hidden');
+      } else {
+        alert('Δεν βρέθηκαν σκορ στο κείμενο. Βεβαιώσου ότι πάτησες Ctrl+A και Ctrl+C στη σελίδα του SalonicApp!');
+      }
+    }
+
+    function applySalonicAppSelection() {
+      let counts = { liga: 0, master: 0, trophy: 0, fantasy: 0, legends: 0 };
+      let fCounts = { 3: 0, 4: 0, 5: 0 };
+      let notesArr = [];
+
+      parsedSalonicAppMatches.forEach((m, idx) => {
+        const chk = document.getElementById('ocr-chk-' + idx);
+        if (chk && chk.checked) {
+          counts[m.cat]++;
+          if (m.field && fCounts[m.field] !== undefined) fCounts[m.field]++;
+          notesArr.push(m.text);
+        }
+      });
+
+      Object.keys(counts).forEach(k => document.getElementById('c-' + k).value = counts[k]);
+      [3, 4, 5].forEach(f => document.getElementById('f-' + f).value = fCounts[f]);
+      document.getElementById('matchNotes').value = notesArr.join(' | ');
       calcAuto();
     }
 
