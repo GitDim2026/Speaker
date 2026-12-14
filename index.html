@@ -41,7 +41,19 @@
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .mini-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 4px; text-align: center; }
-    .mini-box span { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 4px; }
+    .mini-box span { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 4px; font-weight: 800; }
+    /* Χρώματα Πρωταθλημάτων Excel */
+    .cat-liga { border-color: #3b82f6 !important; background: rgba(59, 130, 246, 0.12) !important; }
+    .cat-liga span { color: #60a5fa !important; }
+    .cat-master { border-color: #10b981 !important; background: rgba(16, 185, 129, 0.12) !important; }
+    .cat-master span { color: #34d399 !important; }
+    .cat-trophy { border-color: #ef4444 !important; background: rgba(239, 68, 68, 0.12) !important; }
+    .cat-trophy span { color: #f87171 !important; }
+    .cat-fantasy { border-color: #eab308 !important; background: rgba(234, 179, 8, 0.12) !important; }
+    .cat-fantasy span { color: #facc15 !important; }
+    .cat-legends { border-color: #a855f7 !important; background: rgba(168, 85, 247, 0.12) !important; }
+    .cat-legends span { color: #c084fc !important; }
+    .pill-cat { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: bold; margin-right: 4px; margin-top: 2px; }
     .hour-btn { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; padding: 8px; font-size: 12px; }
     .hour-btn.selected { background: #065f46; border-color: #10b981; color: #6ee7b7; }
     .row-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 9px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
@@ -126,11 +138,11 @@
 
           <label>Αγώνες ανά Κατηγορία</label>
           <div class="grid-5">
-            <div class="mini-box"><span>LIGA</span><input type="number" id="c-liga" value="0" min="0" oninput="calcAuto()"></div>
-            <div class="mini-box"><span>MASTER</span><input type="number" id="c-master" value="0" min="0" oninput="calcAuto()"></div>
-            <div class="mini-box"><span>TROPHY</span><input type="number" id="c-trophy" value="0" min="0" oninput="calcAuto()"></div>
-            <div class="mini-box"><span>FANTASY</span><input type="number" id="c-fantasy" value="0" min="0" oninput="calcAuto()"></div>
-            <div class="mini-box"><span>LEGENDS</span><input type="number" id="c-legends" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box cat-liga"><span>LIGA</span><input type="number" id="c-liga" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box cat-master"><span>MASTER</span><input type="number" id="c-master" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box cat-trophy"><span>TROPHY</span><input type="number" id="c-trophy" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box cat-fantasy"><span>FANTASY</span><input type="number" id="c-fantasy" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box cat-legends"><span>LEGENDS</span><input type="number" id="c-legends" value="0" min="0" oninput="calcAuto()"></div>
           </div>
 
           <label>Γήπεδα</label>
@@ -269,6 +281,14 @@
     const SUPABASE_URL = 'https:' + sl2 + sl2 + 'zzrveycoozhrrcjhpxsl' + '.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_vshfd1BPp0UX_NwLNtZ25g_MZU6n04U';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const CAT_STYLES = {
+      liga:    { label: 'LIGA',    color: '#60a5fa', bg: 'rgba(59, 130, 246, 0.2)',  hex: '#3b82f6' },
+      master:  { label: 'MASTER',  color: '#34d399', bg: 'rgba(16, 185, 129, 0.2)',  hex: '#10b981' },
+      trophy:  { label: 'TROPHY',  color: '#f87171', bg: 'rgba(239, 68, 68, 0.2)',   hex: '#ef4444' },
+      fantasy: { label: 'FANTASY', color: '#facc15', bg: 'rgba(234, 179, 8, 0.2)',   hex: '#eab308' },
+      legends: { label: 'LEGENDS', color: '#c084fc', bg: 'rgba(168, 85, 247, 0.2)',  hex: '#a855f7' }
+    };
 
     const HOURS_LIST = ['16:00', '17:30', '19:00', '20:00', '20:30', '21:15', '22:00', '22:30'];
     const SPEAKERS = [
@@ -515,12 +535,13 @@
       const boxEl = document.getElementById('ocrResultsBox');
       const listEl = document.getElementById('ocrMatchesList');
       if (parsedSalonicAppMatches.length > 0) {
-        listEl.innerHTML = parsedSalonicAppMatches.map((m, idx) => `
-          <label class="ocr-item">
+        listEl.innerHTML = parsedSalonicAppMatches.map((m, idx) => {
+          const st = CAT_STYLES[m.cat];
+          return `<label class="ocr-item" style="border-left: 4px solid ${st.hex};">
             <input type="checkbox" id="ocr-chk-${idx}" onchange="applySalonicAppSelection()" style="width:16px; height:16px;">
-            <span><b>[${m.cat.toUpperCase()}]</b> ${m.text} ${m.field ? `(Γηπ. ${m.field})` : ''}</span>
-          </label>
-        `).join('');
+            <span><span class="pill-cat" style="background:${st.bg}; color:${st.color};">${st.label}</span> ${m.text} ${m.field ? `(Γηπ. ${m.field})` : ''}</span>
+          </label>`;
+        }).join('');
         boxEl.classList.remove('hidden');
       } else {
         alert('Δεν βρέθηκαν σκορ στο κείμενο. Βεβαιώσου ότι πάτησες Ctrl+A και Ctrl+C στη σελίδα του SalonicApp!');
@@ -728,12 +749,13 @@
         return;
       }
       box.innerHTML = dayLogs.map(r => {
-        const cats = [];
-        if (r.liga) cats.push(`Liga: ${r.liga}`);
-        if (r.master) cats.push(`Master: ${r.master}`);
-        if (r.trophy) cats.push(`Trophy: ${r.trophy}`);
-        if (r.fantasy) cats.push(`Fantasy: ${r.fantasy}`);
-        if (r.legends) cats.push(`Legends: ${r.legends}`);
+        const catBadges = [];
+        ['liga', 'master', 'trophy', 'fantasy', 'legends'].forEach(k => {
+          if (r[k] > 0) {
+            const st = CAT_STYLES[k];
+            catBadges.push(`<span class="pill-cat" style="background:${st.bg}; color:${st.color}; border:1px solid ${st.hex};">${st.label}: ${r[k]}</span>`);
+          }
+        });
 
         const flds = [];
         if (r.field_3) flds.push(`Γηπ 3 (${r.field_3})`);
@@ -752,8 +774,8 @@
               <button class="btn-del" onclick="deleteMatchLog(${r.id})">🗑️</button>
             </div>
           </div>
-          <div style="margin-top:4px; color:#e2e8f0;">🏆 ${cats.join(' | ') || '0 αγώνες'}</div>
-          <div style="margin-top:2px; color:#94a3b8;">🏟️ ${flds.join(', ') || '-'} • ⏰ ${hrs}</div>
+          <div style="margin-top:4px;">${catBadges.join('') || '<span class="sub">0 αγώνες</span>'}</div>
+          <div style="margin-top:4px; color:#94a3b8;">🏟️ ${flds.join(', ') || '-'} • ⏰ ${hrs}</div>
           ${noteHtml}
         </div>`;
       }).join('');
@@ -902,7 +924,7 @@
         options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 10 } } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
       });
 
-      // 3. Διάγραμμα Κατηγοριών
+      // 3. Διάγραμμα Κατηγοριών με τα χρώματα του Excel (Μπλε, Πράσινο, Κόκκινο, Κίτρινο, Μωβ)
       drawChart('categoriesChart', {
         type: 'bar',
         data: {
@@ -910,43 +932,8 @@
           datasets: [{
             label: 'Αγώνες',
             data: [cats.liga, cats.master, cats.trophy, cats.fantasy, cats.legends],
-            backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#a855f7', '#ec4899'],
+            backgroundColor: ['#3b82f6', '#10b981', '#ef4444', '#eab308', '#a855f7'],
             borderRadius: 6
           }]
         },
-        options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1', font: { size: 11 } } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
-      });
-
-      // 4. Διάγραμμα Γηπέδων
-      drawChart('fieldsChart', {
-        type: 'bar',
-        data: {
-          labels: ['Γήπεδο 3', 'Γήπεδο 4', 'Γήπεδο 5'],
-          datasets: [{
-            label: 'Αγώνες',
-            data: [fields.f3, fields.f4, fields.f5],
-            backgroundColor: ['#34d399', '#10b981', '#059669'],
-            borderRadius: 6
-          }]
-        },
-        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' }, beginAtZero: true }, y: { ticks: { color: '#cbd5e1', font: { size: 12 } } } } }
-      });
-
-      // 5. Διάγραμμα Ωρών
-      drawChart('hoursChart', {
-        type: 'bar',
-        data: {
-          labels: HOURS_LIST,
-          datasets: [{
-            label: 'Αγώνες',
-            data: HOURS_LIST.map(h => hoursCount[h]),
-            backgroundColor: '#38bdf8',
-            borderRadius: 6
-          }]
-        },
-        options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1', font: { size: 11 } } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
-      });
-    }
-  </script>
-</body>
-</html>
+        options: { plugins: { legend: { display: false } }, scales: { x: {
