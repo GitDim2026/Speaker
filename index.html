@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SaloniCup Speaker Log - Δημήτρης</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .tab-active { border-bottom: 3px solid #10b981; color: #10b981; font-weight: bold; }
+  </style>
+</head>
+<body class="pb-20">
+
+  <header class="bg-slate-900 border-b border-slate-800 p-4 sticky top-0 z-10 flex justify-between items-center">
+    <div>
+      <h1 class="text-xl font-bold text-emerald-400">✦ SaloniCup Speaker</h1>
+      <p class="text-xs text-slate-400">Δημήτρης • Σεζόν 2026-2027</p>
+    </div>
+    <div id="statusBadge" class="text-xs px-2 py-1 rounded bg-slate-800 text-amber-400">Σύνδεση...</div>
+  </header>
+
+  <nav class="flex bg-slate-900 border-b border-slate-800 text-sm text-slate-400 sticky top-[68px] z-10">
+    <button onclick="switchTab('add')" id="tab-add" class="flex-1 py-3 text-center tab-active">+ Καταγραφή</button>
+    <button onclick="switchTab('stats')" id="tab-stats" class="flex-1 py-3 text-center">Στατιστικά</button>
+    <button onclick="switchTab('finance')" id="tab-finance" class="flex-1 py-3 text-center">Ταμείο €</button>
+    <button onclick="switchTab('team')" id="tab-team" class="flex-1 py-3 text-center">Υπόλοιποι</button>
+  </nav>
+
+  <main class="max-w-lg mx-auto p-4">
+
+    <section id="view-add" class="space-y-4">
+      <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700 space-y-4">
+        <h2 class="font-semibold text-emerald-400">Νέα Ημέρα Αγώνων (Δημήτρης)</h2>
+        
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-400">Ημερομηνία</label>
+            <input type="date" id="matchDate" onchange="updateDayName()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm mt-1">
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">Ημέρα</label>
+            <input type="text" id="dayName" readonly class="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-2 text-sm mt-1 text-slate-300">
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-2">Αγώνες ανά Κατηγορία</label>
+          <div class="grid grid-cols-5 gap-2 text-center">
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+              <span class="text-[10px] block text-slate-400">LIGA</span>
+              <input type="number" id="c-liga" value="0" min="0" oninput="calcAuto()" class="w-full bg-transparent text-center font-bold text-lg mt-1">
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+              <span class="text-[10px] block text-slate-400">MASTER</span>
+              <input type="number" id="c-master" value="0" min="0" oninput="calcAuto()" class="w-full bg-transparent text-center font-bold text-lg mt-1">
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+              <span class="text-[10px] block text-slate-400">TROPHY</span>
+              <input type="number" id="c-trophy" value="0" min="0" oninput="calcAuto()" class="w-full bg-transparent text-center font-bold text-lg mt-1">
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+              <span class="text-[10px] block text-slate-400">FANTASY</span>
+              <input type="number" id="c-fantasy" value="0" min="0" oninput="calcAuto()" class="w-full bg-transparent text-center font-bold text-lg mt-1">
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+              <span class="text-[10px] block text-slate-400">LEGENDS</span>
+              <input type="number" id="c-legends" value="0" min="0" oninput="calcAuto()" class="w-full bg-transparent text-center font-bold text-lg mt-1">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-2">Γήπεδα</label>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+              <span class="text-xs block text-slate-400">ΓΗΠ 3</span>
+              <input type="number" id="f-3" value="0" min="0" class="w-full bg-transparent text-center font-bold text-lg mt-1">
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+              <span class="text-xs block text-slate-400">ΓΗΠ 4</span>
+              <input type="number" id="f-4" value="0" min="0" class="w-full bg-transparent text-center font-bold text-lg mt-1">
+            </div>
+            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+              <span class="text-xs block text-slate-400">ΓΗΠ 5</span>
+              <input type="number" id="f-5" value="0" min="0" class="w-full bg-transparent text-center font-bold text-lg mt-1">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-2">Ώρες Αγώνων</label>
+          <div class="grid grid-cols-4 gap-2 text-xs" id="hoursContainer"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-700">
+          <div>
+            <label class="text-xs text-slate-400">Extra €</label>
+            <input type="number" id="extraEur" value="0" oninput="calcAuto()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm mt-1">
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">Σύνολο Ημέρας €</label>
+            <input type="number" id="totalEur" value="0" class="w-full bg-slate-900 border border-emerald-600/50 text-emerald-400 font-bold rounded-lg p-2 text-sm mt-1">
+          </div>
+        </div>
+
+        <button onclick="saveMatchLog()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition">
+          Αποθήκευση Ημέρας
+        </button>
+      </div>
+    </section>
+
+    <section id="view-stats" class="hidden space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700 text-center">
+          <span class="text-xs text-slate-400">ΣΥΝΟΛΟ ΑΓΩΝΩΝ</span>
+          <p id="stat-total-matches" class="text-3xl font-black text-emerald-400 mt-1">0</p>
+        </div>
+        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700 text-center">
+          <span class="text-xs text-slate-400">ΠΟΣΟΣΤΟ ΣΕΖΟΝ</span>
+          <p id="stat-share" class="text-3xl font-black text-sky-400 mt-1">0%</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+        <h3 class="text-sm font-semibold text-slate-300 mb-3">Ανά Κατηγορία</h3>
+        <div id="stat-categories" class="space-y-2 text-sm"></div>
+      </div>
+
+      <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+        <h3 class="text-sm font-semibold text-slate-300 mb-3">Ανά Γήπεδο & Ώρα</h3>
+        <div id="stat-fields" class="grid grid-cols-3 gap-2 text-center mb-4"></div>
+        <div id="stat-hours" class="grid grid-cols-4 gap-2 text-center text-xs"></div>
+      </div>
+
+      <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+        <h3 class="text-sm font-semibold text-slate-300 mb-3">Πρόσφατες Καταγραφές</h3>
+        <div id="recent-logs" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <section id="view-finance" class="hidden space-y-4">
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+          <span class="text-[10px] text-slate-400">ΕΣΟΔΑ</span>
+          <p id="fin-income" class="text-lg font-bold text-emerald-400 mt-1">0€</p>
+        </div>
+        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+          <span class="text-[10px] text-slate-400">ΕΞΟΔΑ</span>
+          <p id="fin-expenses" class="text-lg font-bold text-rose-400 mt-1">0€</p>
+        </div>
+        <div class="bg-slate-800/80 p-3 rounded-xl border border-emerald-500/40">
+          <span class="text-[10px] text-slate-400">ΚΑΘΑΡΟ</span>
+          <p id="fin-net" class="text-lg font-bold text-white mt-1">0€</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700 space-y-3">
+        <h3 class="text-sm font-semibold text-rose-400">+ Καταγραφή Εξόδου</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="date" id="expDate" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs">
+          <input type="number" id="expAmount" placeholder="Ποσό €" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs">
+        </div>
+        <input type="text" id="expDesc" placeholder="Περιγραφή (π.χ. Βενζίνη, Καφέδες)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs">
+        <button onclick="saveExpense()" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold py-2 rounded-lg text-sm">Προσθήκη Εξόδου</button>
+      </div>
+
+      <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+        <h3 class="text-sm font-semibold text-slate-300 mb-2">Ιστορικό Εξόδων</h3>
+        <div id="expenses-list" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <section id="view-team" class="hidden space-y-4">
+      <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700 space-y-3">
+        <h3 class="text-sm font-semibold text-sky-400">Αγώνες Υπόλοιπων (Εβδομάδα)</h3>
+        <input type="date" id="weekDate" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs">
+        <div id="speakersInputs" class="grid grid-cols-3 gap-2 text-xs"></div>
+        <button onclick="saveOtherSpeakers()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-semibold py-2 rounded-lg text-sm">Αποθήκευση Εβδομάδας</button>
+      </div>
+
+      <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+        <h3 class="text-sm font-semibold text-slate-300 mb-3">Σύνολα Σεζόν Όλων</h3>
+        <div id="team-totals" class="space-y-2 text-sm"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://zzrveycoozhrrcjhpxsl.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_vshfd1BPp0UX_NwLNtZ25g_MZU6n04U';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const HOURS_LIST = ['16:00', '17:30', '19:00', '20:00', '20:30', '21:15', '22:00', '22:30'];
+    const SPEAKERS = [
+      { key: 'giannis', label: 'Γιάννης' }, { key: 'giorgos', label: 'Γιώργος' },
+      { key: 'michalis', label: 'Μιχάλης' }, { key: 'tzacholi', label: 'Τζαχόλι' },
+      { key: 'nikola', label: 'Νικόλα' }, { key: 'adamidis', label: 'Αδαμίδης' },
+      { key: 'stamatis', label: 'Σταμάτης' }, { key: 'gkaraklidis', label: 'Γκαρακλίδης' },
+      { key: 'magda', label: 'Μάγδα' }
+    ];
+
+    let selectedHours = [];
+
+    window.onload = () => {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('matchDate').value = today;
+      document.getElementById('expDate').value = today;
+      document.getElementById('weekDate').value = today;
+      updateDayName();
+
+      const hc = document.getElementById('hoursContainer');
+      HOURS_LIST.forEach(h => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = h;
+        btn.className = 'py-2 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 font-medium';
+        btn.onclick = () => {
+          if (selectedHours.includes(h)) {
+            selectedHours = selectedHours.filter(x => x !== h);
+            btn.className = 'py-2 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 font-medium';
+          } else {
+            selectedHours.push(h);
+            btn.className = 'py-2 rounded-lg border border-emerald-500 bg-emerald-600/30 text-emerald-300 font-bold';
+          }
+        };
+        hc.appendChild(btn);
+      });
+
+      const si = document.getElementById('speakersInputs');
+      SPEAKERS.forEach(s => {
+        si.innerHTML += `
+          <div class="bg-slate-900 p-2 rounded border border-slate-700">
+            <span class="block text-[10px] text-slate-400">${s.label}</span>
+            <input type="number" id="sp-${s.key}" value="0" min="0" class="w-full bg-transparent font-bold text-sm mt-1">
+          </div>`;
+      });
+
+      loadAllData();
+    };
+
+    function updateDayName() {
+      const val = document.getElementById('matchDate').value;
+      if (!val) return;
+      const days = ['ΚΥΡΙΑΚΗ', 'ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ'];
+      const d = new Date(val);
+      document.getElementById('dayName').value = days[d.getDay()];
+    }
+
+    function calcAuto() {
+      const sum = ['liga', 'master', 'trophy', 'fantasy', 'legends']
+        .reduce((acc, k) => acc + (parseInt(document.getElementById('c-' + k).value) || 0), 0);
+      const extra = parseFloat(document.getElementById('extraEur').value) || 0;
+      let base = 0;
+      if (sum === 1) base = 20;
+      else if (sum === 2) base = 35;
+      else if (sum >= 3) base = 50 + (sum - 3) * 15;
+      document.getElementById('totalEur').value = base + extra;
+    }
+
+    function switchTab(tab) {
+      ['add', 'stats', 'finance', 'team'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        document.getElementById('tab-' + t).classList.remove('tab-active');
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      document.getElementById('tab-' + tab).classList.add('tab-active');
+    }
+
+    async function saveMatchLog() {
+      const payload = {
+        match_date: document.getElementById('matchDate').value,
+        day_name: document.getElementById('dayName').value,
+        liga: parseInt(document.getElementById('c-liga').value) || 0,
+        master: parseInt(document.getElementById('c-master').value) || 0,
+        trophy: parseInt(document.getElementById('c-trophy').value) || 0,
+        fantasy: parseInt(document.getElementById('c-fantasy').value) || 0,
+        legends: parseInt(document.getElementById('c-legends').value) || 0,
+        field_3: parseInt(document.getElementById('f-3').value) || 0,
+        field_4: parseInt(document.getElementById('f-4').value) || 0,
+        field_5: parseInt(document.getElementById('f-5').value) || 0,
+        hours: selectedHours,
+        extra_eur: parseFloat(document.getElementById('extraEur').value) || 0,
+        total_eur: parseFloat(document.getElementById('totalEur').value) || 0
+      };
+      const { error } = await db.from('dimitris_logs').insert([payload]);
+      if (error) return alert('Σφάλμα: ' + error.message);
+      alert('Αποθηκεύτηκε!');
+      location.reload();
+    }
+
+    async function saveExpense() {
+      const payload = {
+        exp_date: document.getElementById('expDate').value,
+        description: document.getElementById('expDesc').value || 'Έξοδο',
+        amount: parseFloat(document.getElementById('expAmount').value) || 0
+      };
+      if (payload.amount <= 0) return alert('Βάλε ποσό!');
+      const { error } = await db.from('expenses').insert([payload]);
+      if (error) return alert('Σφάλμα: ' + error.message);
+      location.reload();
+    }
+
+    async function saveOtherSpeakers() {
+      const payload = { week_end_date: document.getElementById('weekDate').value };
+      SPEAKERS.forEach(s => payload[s.key] = parseInt(document.getElementById('sp-' + s.key).value) || 0);
+      const { error } = await db.from('other_speakers').insert([payload]);
+      if (error) return alert('Σφάλμα: ' + error.message);
+      alert('Αποθηκεύτηκε!');
+      location.reload();
+    }
+
+    async function loadAllData() {
+      const [logsRes, expRes, spRes] = await Promise.all([
+        db.from('dimitris_logs').select('*').order('match_date', { ascending: false }),
+        db.from('expenses').select('*').order('exp_date', { ascending: false }),
+        db.from('other_speakers').select('*')
+      ]);
+
+      if (logsRes.error) {
+        document.getElementById('statusBadge').textContent = 'Σφάλμα Κλειδιού';
+        return;
+      }
+      document.getElementById('statusBadge').textContent = '● Online';
+      document.getElementById('statusBadge').className = 'text-xs px-2 py-1 rounded bg-emerald-950 text-emerald-400';
+
+      const logs = logsRes.data || [];
+      const exps = expRes.data || [];
+      const others = spRes.data || [];
+
+      let cats = { liga: 0, master: 0, trophy: 0, fantasy: 0, legends: 0 };
+      let fields = { f3: 0, f4: 0, f5: 0 };
+      let hoursCount = {}; HOURS_LIST.forEach(h => hoursCount[h] = 0);
+      let income = 0;
+
+      logs.forEach(r => {
+        cats.liga += r.liga; cats.master += r.master; cats.trophy += r.trophy;
+        cats.fantasy += r.fantasy; cats.legends += r.legends;
+        fields.f3 += r.field_3; fields.f4 += r.field_4; fields.f5 += r.field_5;
+        income += Number(r.total_eur);
+        (r.hours || []).forEach(h => { if (hoursCount[h] !== undefined) hoursCount[h]++; });
+      });
+
+      const myTotal = cats.liga + cats.master + cats.trophy + cats.fantasy + cats.legends;
+      document.getElementById('stat-total-matches').textContent = myTotal;
+
+      document.getElementById('stat-categories').innerHTML = `
+        <div class="flex justify-between"><span>Liga Salonicup</span><b>${cats.liga}</b></div>
+        <div class="flex justify-between"><span>Master League</span><b>${cats.master}</b></div>
+        <div class="flex justify-between"><span>SKG Trophy</span><b>${cats.trophy}</b></div>
+        <div class="flex justify-between"><span>Fantasy League</span><b>${cats.fantasy}</b></div>
+        <div class="flex justify-between"><span>Legends League</span><b>${cats.legends}</b></div>`;
+
+      document.getElementById('stat-fields').innerHTML = `
+        <div class="bg-slate-900 p-2 rounded">ΓΗΠ 3<br><b class="text-lg text-emerald-400">${fields.f3}</b></div>
+        <div class="bg-slate-900 p-2 rounded">ΓΗΠ 4<br><b class="text-lg text-emerald-400">${fields.f4}</b></div>
+        <div class="bg-slate-900 p-2 rounded">ΓΗΠ 5<br><b class="text-lg text-emerald-400">${fields.f5}</b></div>`;
+
+      document.getElementById('stat-hours').innerHTML = HOURS_LIST.map(h =>
+        `<div class="bg-slate-900 p-1.5 rounded">${h}<br><b class="text-sky-400">${hoursCount[h]}</b></div>`
+      ).join('');
+
+      document.getElementById('recent-logs').innerHTML = logs.slice(0, 10).map(r => {
+        const dSum = r.liga + r.master + r.trophy + r.fantasy + r.legends;
+        return `<div class="flex justify-between bg-slate-900 p-2 rounded">
+          <span>${r.day_name} (${r.match_date})</span>
+          <span><b>${dSum} αγ.</b> • <span class="text-emerald-400">${r.total_eur}€</span></span>
+        </div>`;
+      }).join('');
+
+      const totalExp = exps.reduce((a, b) => a + Number(b.amount), 0);
+      document.getElementById('fin-income').textContent = income + '€';
+      document.getElementById('fin-expenses').textContent = totalExp + '€';
+      document.getElementById('fin-net').textContent = (income - totalExp) + '€';
+      document.getElementById('expenses-list').innerHTML = exps.map(e =>
+        `<div class="flex justify-between bg-slate-900 p-2 rounded"><span>${e.exp_date} • ${e.description}</span><b class="text-rose-400">-${e.amount}€</b></div>`
+      ).join('');
+
+      let spTotals = {}; SPEAKERS.forEach(s => spTotals[s.key] = 0);
+      let allOthersSum = 0;
+      others.forEach(row => {
+        SPEAKERS.forEach(s => {
+          spTotals[s.key] += (row[s.key] || 0);
+          allOthersSum += (row[s.key] || 0);
+        });
+      });
+
+      const grandTotal = myTotal + allOthersSum;
+      const pct = grandTotal > 0 ? ((myTotal / grandTotal) * 100).toFixed(1) : 0;
+      document.getElementById('stat-share').textContent = pct + '%';
+
+      document.getElementById('team-totals').innerHTML = `
+        <div class="flex justify-between text-emerald-400 font-bold border-b border-slate-700 pb-2">
+          <span>ΔΗΜΗΤΡΗΣ (Εσύ)</span><span>${myTotal} (${pct}%)</span>
+        </div>` + SPEAKERS.map(s =>
+        `<div class="flex justify-between text-slate-300"><span>${s.label}</span><b>${spTotals[s.key]}</b></div>`
+      ).join('') + `<div class="flex justify-between text-sky-400 font-bold border-t border-slate-700 pt-2">
+        <span>ΓΕΝΙΚΟ ΣΥΝΟΛΟ</span><span>${grandTotal}</span>
+      </div>`;
+    }
+  </script>
+</body>
+</html>
