@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SaloniCup Speaker Log - Δημήτρης</title>
+  <title>SaloniCup DimisSpeakerApp - Δημήτρης</title>
   <script>
     var sl = String.fromCharCode(47);
     document.write('<scr'+'ipt src="https:' + sl + sl + 'unpkg.com' + sl + '@supabase' + sl + 'supabase-js@2"></scr'+'ipt>');
@@ -70,7 +70,7 @@
 <body>
   <div id="loginScreen" class="login-wrap">
     <div class="login-box">
-      <div style="text-align:center; margin-bottom:16px;"><h1>✦ SaloniCup Speaker</h1><p class="sub">Ιδιωτική Πρόσβαση • Δημήτρης</p></div>
+      <div style="text-align:center; margin-bottom:16px;"><h1>✦ SaloniCup DimisSpeakerApp</h1><p class="sub">Ιδιωτική Πρόσβαση • Δημήτρης</p></div>
       <label>Email</label><input type="email" id="loginEmail" placeholder="Το email σου">
       <label>Κωδικός Πρόσβασης</label><input type="password" id="loginPassword" placeholder="••••••••">
       <p id="loginError" style="color:#fb7185; font-size:12px; margin-top:8px;" class="hidden"></p>
@@ -80,7 +80,7 @@
 
   <div id="appScreen" class="hidden">
     <header>
-      <div><h1>✦ SaloniCup Speaker</h1><p class="sub">Δημήτρης • Σεζόν 2026-2027</p></div>
+      <div><h1>✦ SaloniCup DimisSpeakerApp</h1><p class="sub">Δημήτρης • Σεζόν 2026-2027</p></div>
       <div style="display:flex; gap:8px; align-items:center;"><span id="statusBadge" class="badge">● Online</span><button class="btn-sm" onclick="handleLogout()">Έξοδος</button></div>
     </header>
 
@@ -138,10 +138,12 @@
           </div>
           <label>Σημειώσεις Ημέρας (Αγώνες / Σχόλια)</label>
           <input type="text" id="matchNotes" placeholder="Π.χ. Pylaia Fc B – Alchemists: 11–6">
-          <details style="margin-top:14px; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
-            <summary style="font-size:12px; color:#38bdf8; cursor:pointer; font-weight:bold;">+ Αγώνες Υπόλοιπων Speakers (αν αναφέρθηκαν)</summary>
-            <div class="grid-3" id="quickSpeakersInputs" style="margin-top:10px;"></div>
-          </details>
+
+          <div style="margin-top:14px; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
+            <strong style="font-size:12px; color:#38bdf8; display:block; margin-bottom:8px;">👥 Αγώνες Υπόλοιπων Speakers Ημέρας (προαιρετικό)</strong>
+            <div class="grid-3" id="quickSpeakersInputs"></div>
+          </div>
+
           <button class="btn-green" onclick="saveAllFromMainForm()">Αποθήκευση</button>
         </div>
       </section>
@@ -195,10 +197,10 @@
 
       <section id="view-team" class="hidden">
         <div class="card">
-          <h3 style="color:#38bdf8;">Αγώνες Υπόλοιπων (Εβδομάδα)</h3>
+          <h3 style="color:#38bdf8;">Αγώνες Υπόλοιπων (Ημέρα ή Εβδομάδα)</h3>
           <input type="date" id="weekDate" style="margin-bottom:10px;">
           <div class="grid-3" id="speakersInputs"></div>
-          <button class="btn-blue" onclick="saveOtherSpeakers()">Αποθήκευση Εβδομάδας</button>
+          <button class="btn-blue" onclick="saveOtherSpeakers()">Αποθήκευση</button>
         </div>
         <div class="card"><h3>Σύνολα Σεζόν Όλων</h3><div id="team-totals"></div></div>
       </section>
