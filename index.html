@@ -8,6 +8,7 @@
     var sl = String.fromCharCode(47);
     document.write('<scr'+'ipt src="https:' + sl + sl + 'unpkg.com' + sl + '@supabase' + sl + 'supabase-js@2"></scr'+'ipt>');
     document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'chart.js"></scr'+'ipt>');
+    document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'tesseract.js@5' + sl + 'dist' + sl + 'tesseract.min.js"></scr'+'ipt>');
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -21,7 +22,7 @@
     h3 { color: #cbd5e1; font-size: 14px; margin-bottom: 10px; }
     .sub { color: #94a3b8; font-size: 12px; }
     label { display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px; margin-top: 10px; }
-    input, textarea { width: 100%; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px; border-radius: 8px; font-size: 14px; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], textarea { width: 100%; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px; border-radius: 8px; font-size: 14px; }
     input[type="number"] { text-align: center; font-weight: bold; }
     button { cursor: pointer; border: none; border-radius: 10px; font-weight: bold; transition: 0.2s; }
     .btn-green { width: 100%; background: #10b981; color: #fff; padding: 12px; font-size: 15px; margin-top: 14px; }
@@ -53,6 +54,7 @@
     .cal-day.has-match { border-color: #10b981; background: #064e3b44; }
     .cal-day.has-note { border-color: #f59e0b; }
     .cal-pill { background: #10b981; color: #020617; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
+    .ocr-item { display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 8px; border-radius: 8px; border: 1px solid #334155; margin-top: 6px; font-size: 12px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -95,11 +97,20 @@
     <main>
       <section id="view-add">
         <div class="card smart-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong style="font-size:14px; color:#6ee7b7;">🎤 Φωνή / Έξυπνο Κείμενο</strong>
-            <button type="button" id="micBtn" class="btn-sm" style="background:#10b981; color:#fff;" onclick="startVoice()">🎙️ Μίλα τώρα</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+            <strong style="font-size:13px; color:#6ee7b7;">⚡ Γρήγορη Εισαγωγή</strong>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-sm" style="background:#0284c7; color:#fff;" onclick="document.getElementById('ocrFile').click()">📷 Screenshot</button>
+              <button type="button" id="micBtn" class="btn-sm" style="background:#10b981; color:#fff;" onclick="startVoice()">🎙️ Φωνή</button>
+            </div>
           </div>
-          <textarea id="smartText" rows="2" placeholder="Π.χ. Κυριακή 20 Δεκεμβρίου έπαιξα 2 Liga, 1 Master, γήπεδο 3 και 4, 20:00, 21:15. Γιάννης 4, Γιώργος 3"></textarea>
+          <input type="file" id="ocrFile" accept="image/*" class="hidden" onchange="scanScreenshot(event)">
+          <div id="ocrStatus" class="sub hidden" style="color:#fde047; margin-bottom:8px;">⏳ Ανάγνωση screenshot... Περίμενε 3-5 δευτερόλεπτα...</div>
+          <div id="ocrResultsBox" class="hidden" style="margin-bottom:10px; background:#020617; padding:10px; border-radius:10px; border:1px solid #0284c7;">
+            <strong style="font-size:12px; color:#38bdf8;">✅ Τίκαρε τα δικά σου παιχνίδια:</strong>
+            <div id="ocrMatchesList"></div>
+          </div>
+          <textarea id="smartText" rows="2" placeholder="Ή πες / γράψε: Κυριακή 20/12 έπαιξα 2 Liga, γήπεδο 4, 20:30, 21:15. Γιάννης 3"></textarea>
           <button type="button" class="btn-sm" style="width:100%; margin-top:8px; padding:8px;" onclick="parseSmartText()">✨ Αυτόματη Συμπλήρωση Φόρμας</button>
         </div>
 
@@ -147,7 +158,7 @@
           </div>
 
           <label>Σημειώσεις Ημέρας (Αγώνες / Σχόλια)</label>
-          <input type="text" id="matchNotes" placeholder="Π.χ. FULL-AM - Aspect Scheme: 3-3">
+          <input type="text" id="matchNotes" placeholder="Π.χ. Pylaia Fc B – Alchemists: 11–6">
 
           <details style="margin-top:14px; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
             <summary style="font-size:12px; color:#38bdf8; cursor:pointer; font-weight:bold;">+ Αγώνες Υπόλοιπων Speakers (αν αναφέρθηκαν)</summary>
@@ -277,6 +288,7 @@
     let calMonth = 11;
     let weeklyChartInst = null;
     let speakersChartInst = null;
+    let scannedMatches = [];
 
     function formatGR(isoDate) {
       if (!isoDate || !isoDate.includes('-')) return isoDate;
@@ -295,7 +307,6 @@
       const password = document.getElementById('loginPassword').value;
       const errEl = document.getElementById('loginError');
       errEl.classList.add('hidden');
-
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error) {
         errEl.textContent = 'Λάθος email ή κωδικός πρόσβασης.';
@@ -342,6 +353,83 @@
       });
     }
 
+    async function scanScreenshot(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('ocrStatus');
+      const boxEl = document.getElementById('ocrResultsBox');
+      const listEl = document.getElementById('ocrMatchesList');
+
+      statusEl.classList.remove('hidden');
+      boxEl.classList.add('hidden');
+
+      try {
+        const result = await Tesseract.recognize(file, 'eng+ell');
+        const text = result.data.text;
+
+        const isoMatch = text.match(/202\d-\d{2}-\d{2}/);
+        if (isoMatch) {
+          document.getElementById('matchDate').value = isoMatch[0];
+          updateDayName();
+        }
+
+        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 4);
+        scannedMatches = [];
+        let currentCat = 'liga';
+
+        lines.forEach(line => {
+          const low = line.toLowerCase();
+          if (low.includes('liga')) currentCat = 'liga';
+          else if (low.includes('master')) currentCat = 'master';
+          else if (low.includes('trophy')) currentCat = 'trophy';
+          else if (low.includes('fantasy')) currentCat = 'fantasy';
+          else if (low.includes('legends')) currentCat = 'legends';
+
+          const scoreMatch = line.match(/([A-Za-zΑ-Ωα-ω0-9\s\.]+?)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})\s+([A-Za-zΑ-Ωα-ω0-9\s\.]+)/);
+          if (scoreMatch) {
+            const cleanText = `${scoreMatch[1].trim()} - ${scoreMatch[4].trim()}: ${scoreMatch[2]}–${scoreMatch[3]}`;
+            scannedMatches.push({ text: cleanText, cat: currentCat });
+          }
+        });
+
+        statusEl.classList.add('hidden');
+        if (scannedMatches.length === 0) {
+          alert('Δεν εντοπίστηκαν καθαρά σκορ στην εικόνα. Δοκίμασε πιο κοντινό screenshot ή γράψε τα στο πλαίσιο!');
+          return;
+        }
+
+        listEl.innerHTML = scannedMatches.map((m, idx) => `
+          <label class="ocr-item">
+            <input type="checkbox" id="ocr-chk-${idx}" onchange="applyScannedSelection()" style="width:16px; height:16px;">
+            <span><b>[${m.cat.toUpperCase()}]</b> ${m.text}</span>
+          </label>
+        `).join('');
+        boxEl.classList.remove('hidden');
+      } catch (err) {
+        statusEl.classList.add('hidden');
+        alert('Σφάλμα ανάγνωσης εικόνας: ' + err.message);
+      }
+    }
+
+    function applyScannedSelection() {
+      let counts = { liga: 0, master: 0, trophy: 0, fantasy: 0, legends: 0 };
+      let notesArr = [];
+
+      scannedMatches.forEach((m, idx) => {
+        const chk = document.getElementById('ocr-chk-' + idx);
+        if (chk && chk.checked) {
+          counts[m.cat]++;
+          notesArr.push(m.text);
+        }
+      });
+
+      Object.keys(counts).forEach(k => {
+        document.getElementById('c-' + k).value = counts[k];
+      });
+      document.getElementById('matchNotes').value = notesArr.join(' | ');
+      calcAuto();
+    }
+
     function toggleHour(h, forceState = null) {
       const btn = document.getElementById('hbtn-' + h);
       if (!btn) return;
@@ -366,7 +454,7 @@
         document.getElementById('smartText').value = event.results[0][0].transcript;
         parseSmartText();
       };
-      recognition.onend = () => { micBtn.textContent = '🎙️ Μίλα τώρα'; };
+      recognition.onend = () => { micBtn.textContent = '🎙️ Φωνή'; };
       recognition.start();
     }
 
