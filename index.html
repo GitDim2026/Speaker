@@ -199,8 +199,8 @@
         </div>
 
         <div class="card">
-          <h3>📈 Οι Αγώνες μου ανά Εβδομάδα (Κυριακές)</h3>
-          <canvas id="weeklyChart" height="190"></canvas>
+          <h3>📈 Οι Αγώνες μου ανά Εβδομάδα (Δικοί μου / Σύνολο / %)</h3>
+          <canvas id="weeklyChart" height="220"></canvas>
         </div>
 
         <div class="card">
@@ -209,14 +209,18 @@
         </div>
 
         <div class="card">
-          <h3>Ανά Κατηγορία</h3>
-          <div id="stat-categories"></div>
+          <h3>🏆 Αγώνες ανά Κατηγορία</h3>
+          <canvas id="categoriesChart" height="170"></canvas>
         </div>
 
         <div class="card">
-          <h3>Ανά Γήπεδο & Ώρα</h3>
-          <div class="grid-3" id="stat-fields" style="margin-bottom:10px;"></div>
-          <div class="grid-4" id="stat-hours"></div>
+          <h3>🏟️ Αγώνες ανά Γήπεδο</h3>
+          <canvas id="fieldsChart" height="150"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>⏰ Αγώνες ανά Ώρα</h3>
+          <canvas id="hoursChart" height="170"></canvas>
         </div>
       </section>
 
@@ -283,8 +287,7 @@
     let allLogsCache = [];
     let calYear = 2026;
     let calMonth = 11;
-    let weeklyChartInst = null;
-    let speakersChartInst = null;
+    let chartInstances = {};
     let parsedSalonicAppMatches = [];
 
     function formatGR(isoDate) {
@@ -394,13 +397,11 @@
       const raw = fullText.toLowerCase();
       if (!raw.trim()) return;
 
-      // Έλεγχος αν το κείμενο προέρχεται από το SalonicApp (περιέχει κατηγορίες ή Γηπ. ή Παρακολούθηση ροής)
       if (raw.includes('salonicapp') || raw.includes('παρακολούθηση') || raw.includes('γηπ') || raw.includes('liga salonicup') || raw.includes('legends league')) {
         parseSalonicAppCopyPaste(fullText);
         return;
       }
 
-      // Κανονική ανάλυση φωνής / ελεύθερου κειμένου
       const months = { 'ιανουαρ': '01', 'φεβρουαρ': '02', 'μαρτ': '03', 'απριλ': '04', 'μαι': '05', 'μαΐ': '05', 'ιουν': '06', 'ιουλ': '07', 'αυγουστ': '08', 'σεπτεμβρ': '09', 'οκτωβρ': '10', 'νοεμβρ': '11', 'δεκεμβρ': '12' };
       const dateSlash = raw.match(/(\d{1,2})\/(\d{1,2})/);
       if (dateSlash) {
@@ -468,15 +469,13 @@
         if (low.includes('fantasy league') || low === 'fantasy') { currentCat = 'fantasy'; continue; }
         if (low.includes('legends league') || low === 'legends') { currentCat = 'legends'; continue; }
 
-        // Περίπτωση 1: Σκορ στην ίδια γραμμή π.χ. "Raidestos Fc 5 - 4 Pistol Rovers"
         const sameLine = lines[i].match(/^(.+?)\s+(\d{1,2})\s*[-–—:]\s*(\d{1,2})\s+(.+)$/);
-        // Περίπτωση 2: Σκορ μόνο του σε γραμμή π.χ. "5 - 4" ή "5-4"
         const scoreOnly = lines[i].match(/^(\d{1,2})\s*[-–—:]\s*(\d{1,2})$/);
 
         if (sameLine && !sameLine[1].includes('/') && sameLine[1].length > 1 && sameLine[4].length > 1) {
           let fieldNum = null;
           for (let j = 1; j <= 4 && (i + j) < lines.length; j++) {
-            const fMatch = lines[i + j].match(/Γηπ\.?\s*([345])/i);
+            const fMatch = lines[i + j].match(/Γηπ[^\d]*([345])/i);
             if (fMatch) { fieldNum = parseInt(fMatch[1]); break; }
           }
           parsedSalonicAppMatches.push({
@@ -485,7 +484,6 @@
             field: fieldNum
           });
         } else if (scoreOnly && i > 0) {
-          // Ψάχνουμε την ομάδα Α πάνω από το σκορ
           let teamA = '';
           for (let k = i - 1; k >= Math.max(0, i - 3); k--) {
             const cand = lines[k];
@@ -494,12 +492,11 @@
               break;
             }
           }
-          // Ψάχνουμε την ομάδα Β και το γήπεδο κάτω από το σκορ
           let teamB = '';
           let fieldNum = null;
           for (let j = 1; j <= 5 && (i + j) < lines.length; j++) {
             const cand = lines[i + j];
-            const fMatch = cand.match(/Γηπ\.?\s*([345])/i);
+            const fMatch = cand.match(/Γηπ[^\d]*([345])/i);
             if (fMatch) { fieldNum = parseInt(fMatch[1]); continue; }
             if (!teamB && !ignoreWords.includes(cand.toUpperCase()) && !cand.includes('Παρακολούθηση') && !cand.match(/^\d{2}:\d{2}$/)) {
               teamB = cand;
@@ -766,7 +763,7 @@
       const [logsRes, expRes, spRes] = await Promise.all([
         db.from('dimitris_logs').select('*').order('match_date', { ascending: true }).order('id', { ascending: true }),
         db.from('expenses').select('*').order('exp_date', { ascending: false }).order('id', { ascending: false }),
-        db.from('other_speakers').select('*')
+        db.from('other_speakers').select('*').order('week_end_date', { ascending: true })
       ]);
 
       if (logsRes.error) return;
@@ -793,22 +790,6 @@
 
       const myTotal = cats.liga + cats.master + cats.trophy + cats.fantasy + cats.legends;
       document.getElementById('stat-total-matches').textContent = myTotal;
-
-      document.getElementById('stat-categories').innerHTML = `
-        <div class="row-item"><span>Liga Salonicup</span><b>${cats.liga}</b></div>
-        <div class="row-item"><span>Master League</span><b>${cats.master}</b></div>
-        <div class="row-item"><span>SKG Trophy</span><b>${cats.trophy}</b></div>
-        <div class="row-item"><span>Fantasy League</span><b>${cats.fantasy}</b></div>
-        <div class="row-item"><span>Legends League</span><b>${cats.legends}</b></div>`;
-
-      document.getElementById('stat-fields').innerHTML = `
-        <div class="mini-box"><span>ΓΗΠ 3</span><strong style="color:#34d399; font-size:16px;">${fields.f3}</strong></div>
-        <div class="mini-box"><span>ΓΗΠ 4</span><strong style="color:#34d399; font-size:16px;">${fields.f4}</strong></div>
-        <div class="mini-box"><span>ΓΗΠ 5</span><strong style="color:#34d399; font-size:16px;">${fields.f5}</strong></div>`;
-
-      document.getElementById('stat-hours').innerHTML = HOURS_LIST.map(h =>
-        `<div class="mini-box"><span>${h}</span><strong style="color:#38bdf8;">${hoursCount[h]}</strong></div>`
-      ).join('');
 
       const matchesOnly = totalIncome - totalExtra;
       const totalExp = exps.reduce((a, b) => a + Number(b.amount), 0);
@@ -849,47 +830,121 @@
         <strong style="color:#38bdf8;">ΓΕΝΙΚΟ ΣΥΝΟΛΟ</strong><strong>${grandTotal}</strong>
       </div>`;
 
-      renderCharts(logs, myTotal, spTotals);
+      renderCharts(logs, others, myTotal, spTotals, cats, fields, hoursCount);
       renderCalendar();
     }
 
-    function renderCharts(logs, myTotal, spTotals) {
+    function drawChart(id, config) {
+      if (chartInstances[id]) chartInstances[id].destroy();
+      chartInstances[id] = new Chart(document.getElementById(id), config);
+    }
+
+    function renderCharts(logs, others, myTotal, spTotals, cats, fields, hoursCount) {
+      // 1. Εβδομαδιαίο Διάγραμμα (Δικοί μου / Σύνολο / %)
       const sundays = logs.filter(l => l.day_name === 'ΚΥΡΙΑΚΗ');
       const weekLabels = sundays.map(s => formatGR(s.match_date).slice(0, 5));
-      const weekMatches = sundays.map(s => {
-        const m = s.notes && s.notes.match(/(\d+)\s+από/);
-        return m ? parseInt(m[1]) : (s.liga + s.master + s.trophy + s.fantasy + s.legends);
+      const myWeekMatches = [];
+      const totalWeekMatches = [];
+      const weekPcts = [];
+
+      sundays.forEach((sun, idx) => {
+        const endDate = sun.match_date;
+        const startDate = idx > 0 ? sundays[idx - 1].match_date : '2000-01-01';
+
+        const mySum = logs
+          .filter(l => l.match_date > startDate && l.match_date <= endDate)
+          .reduce((a, r) => a + r.liga + r.master + r.trophy + r.fantasy + r.legends, 0);
+
+        const othersSum = others
+          .filter(o => o.week_end_date > startDate && o.week_end_date <= endDate)
+          .reduce((a, row) => a + SPEAKERS.reduce((sAcc, sp) => sAcc + (row[sp.key] || 0), 0), 0);
+
+        const tot = mySum + othersSum;
+        const pct = tot > 0 ? Number(((mySum / tot) * 100).toFixed(1)) : 0;
+
+        myWeekMatches.push(mySum);
+        totalWeekMatches.push(tot);
+        weekPcts.push(pct);
       });
 
-      if (weeklyChartInst) weeklyChartInst.destroy();
-      weeklyChartInst = new Chart(document.getElementById('weeklyChart'), {
+      drawChart('weeklyChart', {
         type: 'line',
         data: {
           labels: weekLabels,
-          datasets: [{
-            label: 'Αγώνες Εβδομάδας',
-            data: weekMatches,
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16, 185, 129, 0.2)',
-            tension: 0.3,
-            fill: true
-          }]
+          datasets: [
+            { label: 'Δικοί μου Αγώνες', data: myWeekMatches, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.15)', tension: 0.3, yAxisID: 'y' },
+            { label: 'Σύνολο Εβδομάδας', data: totalWeekMatches, borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.1)', tension: 0.3, yAxisID: 'y' },
+            { label: 'Ποσοστό %', data: weekPcts, borderColor: '#f59e0b', borderDash: [5, 5], tension: 0.3, yAxisID: 'y1' }
+          ]
         },
-        options: { plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
+        options: {
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' } },
+            y: { type: 'linear', position: 'left', ticks: { color: '#94a3b8' }, beginAtZero: true },
+            y1: { type: 'linear', position: 'right', ticks: { color: '#f59e0b', callback: v => v + '%' }, beginAtZero: true, max: 100, grid: { drawOnChartArea: false } }
+          }
+        }
       });
 
-      const spLabels = ['ΔΗΜΗΤΡΗΣ', ...SPEAKERS.map(s => s.label)];
-      const spValues = [myTotal, ...SPEAKERS.map(s => spTotals[s.key])];
-      const spColors = ['#e11d48', ...SPEAKERS.map(() => '#0284c7')];
-
-      if (speakersChartInst) speakersChartInst.destroy();
-      speakersChartInst = new Chart(document.getElementById('speakersChart'), {
+      // 2. Διάγραμμα Speakers
+      drawChart('speakersChart', {
         type: 'bar',
         data: {
-          labels: spLabels,
-          datasets: [{ label: 'Σύνολο Αγώνων', data: spValues, backgroundColor: spColors, borderRadius: 6 }]
+          labels: ['ΔΗΜΗΤΡΗΣ', ...SPEAKERS.map(s => s.label)],
+          datasets: [{
+            label: 'Σύνολο Αγώνων',
+            data: [myTotal, ...SPEAKERS.map(s => spTotals[s.key])],
+            backgroundColor: ['#e11d48', ...SPEAKERS.map(() => '#0284c7')],
+            borderRadius: 6
+          }]
         },
         options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 10 } } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
+      });
+
+      // 3. Διάγραμμα Κατηγοριών
+      drawChart('categoriesChart', {
+        type: 'bar',
+        data: {
+          labels: ['Liga', 'Master', 'SKG Trophy', 'Fantasy', 'Legends'],
+          datasets: [{
+            label: 'Αγώνες',
+            data: [cats.liga, cats.master, cats.trophy, cats.fantasy, cats.legends],
+            backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#a855f7', '#ec4899'],
+            borderRadius: 6
+          }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1', font: { size: 11 } } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
+      });
+
+      // 4. Διάγραμμα Γηπέδων
+      drawChart('fieldsChart', {
+        type: 'bar',
+        data: {
+          labels: ['Γήπεδο 3', 'Γήπεδο 4', 'Γήπεδο 5'],
+          datasets: [{
+            label: 'Αγώνες',
+            data: [fields.f3, fields.f4, fields.f5],
+            backgroundColor: ['#34d399', '#10b981', '#059669'],
+            borderRadius: 6
+          }]
+        },
+        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' }, beginAtZero: true }, y: { ticks: { color: '#cbd5e1', font: { size: 12 } } } } }
+      });
+
+      // 5. Διάγραμμα Ωρών
+      drawChart('hoursChart', {
+        type: 'bar',
+        data: {
+          labels: HOURS_LIST,
+          datasets: [{
+            label: 'Αγώνες',
+            data: HOURS_LIST.map(h => hoursCount[h]),
+            backgroundColor: '#38bdf8',
+            borderRadius: 6
+          }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1', font: { size: 11 } } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
       });
     }
   </script>
