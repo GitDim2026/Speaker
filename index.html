@@ -28,7 +28,8 @@
     .btn-red { width: 100%; background: #e11d48; color: #fff; padding: 10px; margin-top: 10px; }
     .btn-blue { width: 100%; background: #0284c7; color: #fff; padding: 10px; margin-top: 10px; }
     .btn-sm { background: #334155; color: #e2e8f0; padding: 6px 10px; font-size: 12px; }
-    .btn-del { background: #4c0519; color: #fda4af; border: 1px solid #881337; padding: 4px 8px; border-radius: 6px; font-size: 11px; margin-left: 8px; }
+    .btn-del { background: #4c0519; color: #fda4af; border: 1px solid #881337; padding: 4px 8px; border-radius: 6px; font-size: 11px; margin-left: 6px; }
+    .btn-edit { background: #1e3a8a; color: #93c5fd; border: 1px solid #1d4ed8; padding: 4px 8px; border-radius: 6px; font-size: 11px; }
     header { background: #020617; border-bottom: 1px solid #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
     .badge { background: #064e3b; color: #34d399; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
     nav { display: flex; background: #020617; border-bottom: 1px solid #1e293b; position: sticky; top: 62px; z-index: 10; overflow-x: auto; }
@@ -48,8 +49,9 @@
     .smart-box { background: linear-gradient(135deg, #064e3b 0%, #1e293b 100%); border: 1px solid #10b981; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-top: 10px; }
     .cal-head { font-size: 11px; color: #94a3b8; padding-bottom: 4px; font-weight: bold; }
-    .cal-day { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 6px 2px; min-height: 46px; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+    .cal-day { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 6px 2px; min-height: 48px; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
     .cal-day.has-match { border-color: #10b981; background: #064e3b44; }
+    .cal-day.has-note { border-color: #f59e0b; }
     .cal-pill { background: #10b981; color: #020617; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
   </style>
 </head>
@@ -144,8 +146,8 @@
             </div>
           </div>
 
-          <label>Σημειώσεις Ημέρας</label>
-          <input type="text" id="matchNotes" placeholder="Π.χ. Αγώνες ομάδων, παρατηρήσεις...">
+          <label>Σημειώσεις Ημέρας (Αγώνες / Σχόλια)</label>
+          <input type="text" id="matchNotes" placeholder="Π.χ. FULL-AM - Aspect Scheme: 3-3">
 
           <details style="margin-top:14px; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
             <summary style="font-size:12px; color:#38bdf8; cursor:pointer; font-weight:bold;">+ Αγώνες Υπόλοιπων Speakers (αν αναφέρθηκαν)</summary>
@@ -172,7 +174,7 @@
 
         <div class="card" id="calDetailBox">
           <h3 id="calDetailTitle">Επίλεξε μια ημερομηνία στο ημερολόγιο</h3>
-          <div id="calDetailContent" class="sub">Πάτα πάνω σε οποιαδήποτε μέρα με πράσινο πλαίσιο για να δεις τους αγώνες, τις ώρες και τις σημειώσεις σου.</div>
+          <div id="calDetailContent" class="sub">Πάτα πάνω σε οποιαδήποτε μέρα για να δεις ή να προσθέσεις σημειώσεις.</div>
         </div>
       </section>
 
@@ -275,6 +277,12 @@
     let calMonth = 11;
     let weeklyChartInst = null;
     let speakersChartInst = null;
+
+    function formatGR(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return isoDate;
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
 
     window.onload = async () => {
       initUI();
@@ -465,7 +473,7 @@
       };
 
       const myMatches = payload.liga + payload.master + payload.trophy + payload.fantasy + payload.legends;
-      if (myMatches > 0 || payload.extra_eur > 0) {
+      if (myMatches > 0 || payload.extra_eur > 0 || payload.notes !== '') {
         const { error } = await db.from('dimitris_logs').insert([payload]);
         if (error) return alert('Σφάλμα: ' + error.message);
       }
@@ -509,11 +517,40 @@
       loadAllData();
     }
 
+    async function editNote(id, currentNote) {
+      const updated = prompt('Γράψε ή διόρθωσε τη σημείωση:', currentNote || '');
+      if (updated === null) return;
+      const { error } = await db.from('dimitris_logs').update({ notes: updated.trim() }).eq('id', id);
+      if (error) return alert('Σφάλμα: ' + error.message);
+      await loadAllData();
+      const row = allLogsCache.find(r => r.id === id);
+      if (row) showDayDetails(row.match_date, allLogsCache.filter(l => l.match_date === row.match_date));
+    }
+
+    async function addNoteOnlyDay(dateStr) {
+      const noteText = prompt(`Προσθήκη σημείωσης για ${formatGR(dateStr)} (0 αγώνες):`);
+      if (!noteText || !noteText.trim()) return;
+      const days = ['ΚΥΡΙΑΚΗ', 'ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ'];
+      const payload = {
+        match_date: dateStr,
+        day_name: days[new Date(dateStr).getDay()],
+        liga: 0, master: 0, trophy: 0, fantasy: 0, legends: 0,
+        field_3: 0, field_4: 0, field_5: 0, hours: [], extra_eur: 0, total_eur: 0,
+        notes: noteText.trim()
+      };
+      const { error } = await db.from('dimitris_logs').insert([payload]);
+      if (error) return alert('Σφάλμα: ' + error.message);
+      await loadAllData();
+      showDayDetails(dateStr, allLogsCache.filter(l => l.match_date === dateStr));
+    }
+
     async function deleteMatchLog(id) {
-      if (!confirm('Να διαγραφεί αυτή η καταγραφή αγώνων;')) return;
+      if (!confirm('Να διαγραφεί αυτή η καταγραφή;')) return;
+      const row = allLogsCache.find(r => r.id === id);
       const { error } = await db.from('dimitris_logs').delete().eq('id', id);
       if (error) return alert('Σφάλμα διαγραφής: ' + error.message);
-      loadAllData();
+      await loadAllData();
+      if (row) showDayDetails(row.match_date, allLogsCache.filter(l => l.match_date === row.match_date));
     }
 
     async function deleteExpense(id) {
@@ -547,20 +584,26 @@
         const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const dayLogs = allLogsCache.filter(l => l.match_date === dateStr);
         const totalDayMatches = dayLogs.reduce((s, r) => s + r.liga + r.master + r.trophy + r.fantasy + r.legends, 0);
+        const hasNote = dayLogs.some(r => r.notes && r.notes.trim() !== '');
 
         const cell = document.createElement('div');
-        cell.className = 'cal-day' + (totalDayMatches > 0 ? ' has-match' : '');
-        cell.innerHTML = `<span>${d}</span>` + (totalDayMatches > 0 ? `<span class="cal-pill">${totalDayMatches} αγ.</span>` : '');
+        cell.className = 'cal-day' + (totalDayMatches > 0 ? ' has-match' : (hasNote ? ' has-note' : ''));
+        let badge = '';
+        if (totalDayMatches > 0) badge = `<span class="cal-pill">${totalDayMatches} αγ.${hasNote ? ' 📝' : ''}</span>`;
+        else if (hasNote) badge = `<span style="font-size:11px;">📝</span>`;
+
+        cell.innerHTML = `<span>${d}</span>${badge}`;
         cell.onclick = () => showDayDetails(dateStr, dayLogs);
         grid.appendChild(cell);
       }
     }
 
     function showDayDetails(dateStr, dayLogs) {
-      document.getElementById('calDetailTitle').textContent = `📅 Ημερομηνία: ${dateStr}`;
+      document.getElementById('calDetailTitle').textContent = `📅 Ημερομηνία: ${formatGR(dateStr)}`;
       const box = document.getElementById('calDetailContent');
       if (!dayLogs.length) {
-        box.innerHTML = '<p class="sub">Δεν υπάρχουν καταχωρημένοι αγώνες αυτή τη μέρα.</p>';
+        box.innerHTML = `<p class="sub" style="margin-bottom:8px;">Δεν υπάρχουν καταχωρημένοι αγώνες αυτή τη μέρα.</p>
+          <button class="btn-edit" onclick="addNoteOnlyDay('${dateStr}')">+ Προσθήκη Σημείωσης για ${formatGR(dateStr)}</button>`;
         return;
       }
       box.innerHTML = dayLogs.map(r => {
@@ -577,14 +620,18 @@
         if (r.field_5) flds.push(`Γηπ 5 (${r.field_5})`);
 
         const hrs = (r.hours && r.hours.length) ? r.hours.join(', ') : '-';
+        const safeNote = (r.notes || '').replace(/'/g, "\\'");
         const noteHtml = r.notes ? `<div style="margin-top:6px; color:#fbbf24;">📝 <b>Σημείωση:</b> ${r.notes}</div>` : '';
 
         return `<div style="background:#0f172a; padding:10px; border-radius:8px; margin-top:8px; border:1px solid #334155;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="color:#34d399;">${r.day_name} • ${r.total_eur}€ ${r.extra_eur > 0 ? `(+${r.extra_eur}€ extra)` : ''}</strong>
-            <button class="btn-del" onclick="deleteMatchLog(${r.id})">🗑️</button>
+            <div>
+              <button class="btn-edit" onclick="editNote(${r.id}, '${safeNote}')">✏️ Σημείωση</button>
+              <button class="btn-del" onclick="deleteMatchLog(${r.id})">🗑️</button>
+            </div>
           </div>
-          <div style="margin-top:4px; color:#e2e8f0;">🏆 ${cats.join(' | ')}</div>
+          <div style="margin-top:4px; color:#e2e8f0;">🏆 ${cats.join(' | ') || '0 αγώνες'}</div>
           <div style="margin-top:2px; color:#94a3b8;">🏟️ ${flds.join(', ') || '-'} • ⏰ ${hrs}</div>
           ${noteHtml}
         </div>`;
@@ -648,7 +695,7 @@
 
       document.getElementById('expenses-list').innerHTML = exps.map(e =>
         `<div class="row-item">
-          <span>${e.exp_date} • ${e.description}</span>
+          <span>${formatGR(e.exp_date)} • ${e.description}</span>
           <div style="display:flex; align-items:center;">
             <b style="color:#fb7185;">-${e.amount}€</b>
             <button class="btn-del" onclick="deleteExpense(${e.id})">🗑️</button>
@@ -684,7 +731,7 @@
 
     function renderCharts(logs, myTotal, spTotals) {
       const sundays = logs.filter(l => l.day_name === 'ΚΥΡΙΑΚΗ');
-      const weekLabels = sundays.map(s => s.match_date.slice(5));
+      const weekLabels = sundays.map(s => formatGR(s.match_date).slice(0, 5));
       const weekMatches = sundays.map(s => {
         const m = s.notes && s.notes.match(/(\d+)\s+από/);
         return m ? parseInt(m[1]) : (s.liga + s.master + s.trophy + s.fantasy + s.legends);
