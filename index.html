@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SaloniCup Speaker Log - Δημήτρης</title>
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com"></script>
+  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; padding-bottom: 60px; }
+    body { background: #0f172a; color: #f8fafc; padding-bottom: 65px; }
     .hidden { display: none !important; }
     .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
@@ -21,16 +22,16 @@
     input[type="number"] { text-align: center; font-weight: bold; }
     button { cursor: pointer; border: none; border-radius: 10px; font-weight: bold; transition: 0.2s; }
     .btn-green { width: 100%; background: #10b981; color: #fff; padding: 12px; font-size: 15px; margin-top: 14px; }
-    .btn-green:hover { background: #059669; }
     .btn-red { width: 100%; background: #e11d48; color: #fff; padding: 10px; margin-top: 10px; }
     .btn-blue { width: 100%; background: #0284c7; color: #fff; padding: 10px; margin-top: 10px; }
     .btn-sm { background: #334155; color: #e2e8f0; padding: 6px 10px; font-size: 12px; }
+    .btn-del { background: #4c0519; color: #fda4af; border: 1px solid #881337; padding: 4px 8px; border-radius: 6px; font-size: 11px; margin-left: 8px; }
     header { background: #020617; border-bottom: 1px solid #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
     .badge { background: #064e3b; color: #34d399; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
-    nav { display: flex; background: #020617; border-bottom: 1px solid #1e293b; position: sticky; top: 62px; z-index: 10; }
-    nav button { flex: 1; background: transparent; color: #94a3b8; padding: 12px 4px; border-radius: 0; font-size: 13px; }
+    nav { display: flex; background: #020617; border-bottom: 1px solid #1e293b; position: sticky; top: 62px; z-index: 10; overflow-x: auto; }
+    nav button { flex: 1; background: transparent; color: #94a3b8; padding: 12px 4px; border-radius: 0; font-size: 12px; white-space: nowrap; }
     nav button.active { color: #10b981; border-bottom: 3px solid #10b981; }
-    main { max-width: 500px; margin: 0 auto; padding: 16px; }
+    main { max-width: 520px; margin: 0 auto; padding: 16px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -39,10 +40,14 @@
     .mini-box span { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 4px; }
     .hour-btn { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; padding: 8px; font-size: 12px; }
     .hour-btn.selected { background: #065f46; border-color: #10b981; color: #6ee7b7; }
-    .row-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+    .row-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 9px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
     .big-num { font-size: 26px; font-weight: 900; color: #10b981; margin-top: 4px; }
     .smart-box { background: linear-gradient(135deg, #064e3b 0%, #1e293b 100%); border: 1px solid #10b981; }
-    .section-divider { border-top: 1px dashed #334155; margin: 22px 0; padding-top: 18px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-top: 10px; }
+    .cal-head { font-size: 11px; color: #94a3b8; padding-bottom: 4px; font-weight: bold; }
+    .cal-day { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 6px 2px; min-height: 46px; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+    .cal-day.has-match { border-color: #10b981; background: #064e3b44; }
+    .cal-pill { background: #10b981; color: #020617; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
   </style>
 </head>
 <body>
@@ -75,14 +80,100 @@
     </header>
 
     <nav>
-      <button id="tab-home" class="active" onclick="switchTab('home')">Αρχική</button>
+      <button id="tab-add" class="active" onclick="switchTab('add')">+ Καταγραφή</button>
+      <button id="tab-cal" onclick="switchTab('cal')">📅 Ημερολόγιο</button>
+      <button id="tab-stats" onclick="switchTab('stats')">📊 Διαγράμματα</button>
       <button id="tab-finance" onclick="switchTab('finance')">Ταμείο €</button>
       <button id="tab-team" onclick="switchTab('team')">Υπόλοιποι</button>
     </nav>
 
     <main>
-      <section id="view-home">
-        <!-- 1. ΠΡΩΤΑ ΤΑ ΣΤΑΤΙΣΤΙΚΑ -->
+      <section id="view-add">
+        <div class="card smart-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:14px; color:#6ee7b7;">🎤 Φωνή / Έξυπνο Κείμενο</strong>
+            <button type="button" id="micBtn" class="btn-sm" style="background:#10b981; color:#fff;" onclick="startVoice()">🎙️ Μίλα τώρα</button>
+          </div>
+          <textarea id="smartText" rows="2" placeholder="Π.χ. Κυριακή 20 Δεκεμβρίου έπαιξα 2 Liga, 1 Master, γήπεδο 3 και 4, 20:00, 21:15. Γιάννης 4, Γιώργος 3"></textarea>
+          <button type="button" class="btn-sm" style="width:100%; margin-top:8px; padding:8px;" onclick="parseSmartText()">✨ Αυτόματη Συμπλήρωση Φόρμας</button>
+        </div>
+
+        <div class="card">
+          <h2>Στοιχεία Ημέρας (Δημήτρης)</h2>
+          <div class="grid-2">
+            <div>
+              <label>Ημερομηνία</label>
+              <input type="date" id="matchDate" onchange="updateDayName()">
+            </div>
+            <div>
+              <label>Ημέρα</label>
+              <input type="text" id="dayName" readonly style="color:#94a3b8;">
+            </div>
+          </div>
+
+          <label>Αγώνες ανά Κατηγορία</label>
+          <div class="grid-5">
+            <div class="mini-box"><span>LIGA</span><input type="number" id="c-liga" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box"><span>MASTER</span><input type="number" id="c-master" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box"><span>TROPHY</span><input type="number" id="c-trophy" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box"><span>FANTASY</span><input type="number" id="c-fantasy" value="0" min="0" oninput="calcAuto()"></div>
+            <div class="mini-box"><span>LEGENDS</span><input type="number" id="c-legends" value="0" min="0" oninput="calcAuto()"></div>
+          </div>
+
+          <label>Γήπεδα</label>
+          <div class="grid-3">
+            <div class="mini-box"><span>ΓΗΠ 3</span><input type="number" id="f-3" value="0" min="0"></div>
+            <div class="mini-box"><span>ΓΗΠ 4</span><input type="number" id="f-4" value="0" min="0"></div>
+            <div class="mini-box"><span>ΓΗΠ 5</span><input type="number" id="f-5" value="0" min="0"></div>
+          </div>
+
+          <label>Ώρες Αγώνων</label>
+          <div class="grid-4" id="hoursContainer"></div>
+
+          <div class="grid-2" style="margin-top:8px;">
+            <div>
+              <label>Extra €</label>
+              <input type="number" id="extraEur" value="0" oninput="calcAuto()">
+            </div>
+            <div>
+              <label>Σύνολο Ημέρας €</label>
+              <input type="number" id="totalEur" value="0" style="color:#34d399; border-color:#10b981;">
+            </div>
+          </div>
+
+          <label>Σημειώσεις Ημέρας</label>
+          <input type="text" id="matchNotes" placeholder="Π.χ. Αγώνες ομάδων, παρατηρήσεις...">
+
+          <details style="margin-top:14px; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
+            <summary style="font-size:12px; color:#38bdf8; cursor:pointer; font-weight:bold;">+ Αγώνες Υπόλοιπων Speakers (αν αναφέρθηκαν)</summary>
+            <div class="grid-3" id="quickSpeakersInputs" style="margin-top:10px;"></div>
+          </details>
+
+          <button class="btn-green" onclick="saveAllFromMainForm()">Αποθήκευση</button>
+        </div>
+      </section>
+
+      <section id="view-cal" class="hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <button class="btn-sm" onclick="changeMonth(-1)">◀ Προηγ.</button>
+            <strong id="calMonthTitle" style="color:#10b981; font-size:15px;">Μήνας</strong>
+            <button class="btn-sm" onclick="changeMonth(1)">Επόμ. ▶</button>
+          </div>
+          <div class="cal-grid">
+            <div class="cal-head">ΔΕ</div><div class="cal-head">ΤΡ</div><div class="cal-head">ΤΕ</div>
+            <div class="cal-head">ΠΕ</div><div class="cal-head">ΠΑ</div><div class="cal-head">ΣΑ</div><div class="cal-head">ΚΥ</div>
+          </div>
+          <div class="cal-grid" id="calDaysGrid"></div>
+        </div>
+
+        <div class="card" id="calDetailBox">
+          <h3 id="calDetailTitle">Επίλεξε μια ημερομηνία στο ημερολόγιο</h3>
+          <div id="calDetailContent" class="sub">Πάτα πάνω σε οποιαδήποτε μέρα με πράσινο πλαίσιο για να δεις τους αγώνες, τις ώρες και τις σημειώσεις σου.</div>
+        </div>
+      </section>
+
+      <section id="view-stats" class="hidden">
         <div class="grid-2" style="margin-bottom:14px;">
           <div class="card" style="text-align:center; margin:0;">
             <span class="sub">ΣΥΝΟΛΟ ΑΓΩΝΩΝ</span>
@@ -95,6 +186,16 @@
         </div>
 
         <div class="card">
+          <h3>📈 Οι Αγώνες μου ανά Εβδομάδα (Κυριακές)</h3>
+          <canvas id="weeklyChart" height="190"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>📊 Αγώνες ανά Speaker</h3>
+          <canvas id="speakersChart" height="190"></canvas>
+        </div>
+
+        <div class="card">
           <h3>Ανά Κατηγορία</h3>
           <div id="stat-categories"></div>
         </div>
@@ -104,84 +205,14 @@
           <div class="grid-3" id="stat-fields" style="margin-bottom:10px;"></div>
           <div class="grid-4" id="stat-hours"></div>
         </div>
-
-        <div class="card">
-          <h3>Πρόσφατες Καταγραφές & Σχόλια</h3>
-          <div id="recent-logs"></div>
-        </div>
-
-        <!-- 2. ΑΠΟ ΚΑΤΩ Ο ΠΙΝΑΚΑΣ ΓΙΑ ΝΕΕΣ ΚΑΤΑΧΩΡΗΣΕΙΣ -->
-        <div class="section-divider">
-          <div class="card smart-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong style="font-size:14px; color:#6ee7b7;">🎤 Νέα Καταχώρηση (Φωνή / Κείμενο)</strong>
-              <button type="button" id="micBtn" class="btn-sm" style="background:#10b981; color:#fff;" onclick="startVoice()">🎙️ Μίλα τώρα</button>
-            </div>
-            <textarea id="smartText" rows="2" placeholder="Π.χ. Δευτέρα 14 Δεκεμβρίου έπαιξα 2 Liga, 1 Master, γήπεδο 3 και 4, 20:00, 21:15, σχόλια τελικός κυπέλλου. Γιάννης 4, Γιώργος 3"></textarea>
-            <button type="button" class="btn-sm" style="width:100%; margin-top:8px; padding:8px;" onclick="parseSmartText()">✨ Αυτόματη Συμπλήρωση Φόρμας</button>
-          </div>
-
-          <div class="card">
-            <h2>+ Καταχώρηση Αγώνων (Δημήτρης)</h2>
-            <div class="grid-2">
-              <div>
-                <label>Ημερομηνία</label>
-                <input type="date" id="matchDate" onchange="updateDayName()">
-              </div>
-              <div>
-                <label>Ημέρα</label>
-                <input type="text" id="dayName" readonly style="color:#94a3b8;">
-              </div>
-            </div>
-
-            <label>Αγώνες ανά Κατηγορία</label>
-            <div class="grid-5">
-              <div class="mini-box"><span>LIGA</span><input type="number" id="c-liga" value="0" min="0" oninput="calcAuto()"></div>
-              <div class="mini-box"><span>MASTER</span><input type="number" id="c-master" value="0" min="0" oninput="calcAuto()"></div>
-              <div class="mini-box"><span>TROPHY</span><input type="number" id="c-trophy" value="0" min="0" oninput="calcAuto()"></div>
-              <div class="mini-box"><span>FANTASY</span><input type="number" id="c-fantasy" value="0" min="0" oninput="calcAuto()"></div>
-              <div class="mini-box"><span>LEGENDS</span><input type="number" id="c-legends" value="0" min="0" oninput="calcAuto()"></div>
-            </div>
-
-            <label>Γήπεδα</label>
-            <div class="grid-3">
-              <div class="mini-box"><span>ΓΗΠ 3</span><input type="number" id="f-3" value="0" min="0"></div>
-              <div class="mini-box"><span>ΓΗΠ 4</span><input type="number" id="f-4" value="0" min="0"></div>
-              <div class="mini-box"><span>ΓΗΠ 5</span><input type="number" id="f-5" value="0" min="0"></div>
-            </div>
-
-            <label>Ώρες Αγώνων</label>
-            <div class="grid-4" id="hoursContainer"></div>
-
-            <div class="grid-2" style="margin-top:8px;">
-              <div>
-                <label>Extra €</label>
-                <input type="number" id="extraEur" value="0" oninput="calcAuto()">
-              </div>
-              <div>
-                <label>Σύνολο Ημέρας €</label>
-                <input type="number" id="totalEur" value="0" style="color:#34d399; border-color:#10b981;">
-              </div>
-            </div>
-
-            <label>Σχόλια / Σημειώσεις Αγώνων</label>
-            <input type="text" id="matchNotes" placeholder="Π.χ. Τελικός κυπέλλου, διαιτητής, παρατηρήσεις...">
-
-            <details style="margin-top:14px; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
-              <summary style="font-size:12px; color:#38bdf8; cursor:pointer; font-weight:bold;">+ Αγώνες Υπόλοιπων Speakers (αν αναφέρθηκαν)</summary>
-              <div class="grid-3" id="quickSpeakersInputs" style="margin-top:10px;"></div>
-            </details>
-
-            <button class="btn-green" onclick="saveAllFromMainForm()">Αποθήκευση Καταχώρησης</button>
-          </div>
-        </div>
       </section>
 
       <section id="view-finance" class="hidden">
-        <div class="grid-3" style="margin-bottom:14px;">
-          <div class="mini-box"><span>ΕΣΟΔΑ</span><strong id="fin-income" style="color:#34d399; font-size:16px;">0€</strong></div>
-          <div class="mini-box"><span>ΕΞΟΔΑ</span><strong id="fin-expenses" style="color:#fb7185; font-size:16px;">0€</strong></div>
-          <div class="mini-box" style="border-color:#10b981;"><span>ΚΑΘΑΡΟ</span><strong id="fin-net" style="color:#fff; font-size:16px;">0€</strong></div>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="mini-box"><span>ΑΓΩΝΕΣ €</span><strong id="fin-matches" style="color:#34d399; font-size:17px;">0€</strong></div>
+          <div class="mini-box" style="border-color:#f59e0b;"><span>EXTRA €</span><strong id="fin-extra" style="color:#fbbf24; font-size:17px;">0€</strong></div>
+          <div class="mini-box"><span>ΕΞΟΔΑ €</span><strong id="fin-expenses" style="color:#fb7185; font-size:17px;">0€</strong></div>
+          <div class="mini-box" style="border-color:#10b981;"><span>ΚΑΘΑΡΟ €</span><strong id="fin-net" style="color:#fff; font-size:17px;">0€</strong></div>
         </div>
 
         <div class="card">
@@ -217,7 +248,7 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://zzrveycoozhrrcjhpxsl.supabase.co';
+    const SUPABASE_URL = 'https://' + 'zzrveycoozhrrcjhpxsl' + '.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_vshfd1BPp0UX_NwLNtZ25g_MZU6n04U';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -235,6 +266,11 @@
     ];
 
     let selectedHours = [];
+    let allLogsCache = [];
+    let calYear = 2026;
+    let calMonth = 11;
+    let weeklyChartInst = null;
+    let speakersChartInst = null;
 
     window.onload = async () => {
       initUI();
@@ -309,15 +345,11 @@
 
     function startVoice() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert('Ο browser δεν υποστηρίζει φωνητική αναγνώριση. Γράψε στο πλαίσιο!');
-        return;
-      }
+      if (!SpeechRecognition) return alert('Ο browser δεν υποστηρίζει φωνητική αναγνώριση. Γράψε στο πλαίσιο!');
       const recognition = new SpeechRecognition();
       recognition.lang = 'el-GR';
       const micBtn = document.getElementById('micBtn');
       micBtn.textContent = '🔴 Ακούω...';
-
       recognition.onresult = (event) => {
         document.getElementById('smartText').value = event.results[0][0].transcript;
         parseSmartText();
@@ -327,14 +359,8 @@
     }
 
     function parseSmartText() {
-      const original = document.getElementById('smartText').value;
-      const raw = original.toLowerCase();
+      const raw = document.getElementById('smartText').value.toLowerCase();
       if (!raw.trim()) return;
-
-      const noteMatch = original.match(/(?:σχόλια|σχολια|σημείωση|σημειωση|σημειώσεις|σημειωσεις)[:\s]+([^.]+)/i);
-      if (noteMatch) {
-        document.getElementById('matchNotes').value = noteMatch[1].trim();
-      }
 
       const months = { 'ιανουαρ': '01', 'φεβρουαρ': '02', 'μαρτ': '03', 'απριλ': '04', 'μαι': '05', 'μαΐ': '05', 'ιουν': '06', 'ιουλ': '07', 'αυγουστ': '08', 'σεπτεμβρ': '09', 'οκτωβρ': '10', 'νοεμβρ': '11', 'δεκεμβρ': '12' };
       const dateSlash = raw.match(/(\d{1,2})\/(\d{1,2})/);
@@ -343,7 +369,7 @@
         updateDayName();
       } else {
         for (const [mKey, mVal] of Object.entries(months)) {
-          const mMatch = raw.match(new RegExp(`(\d{1,2})\s+${mKey}`));
+          const mMatch = raw.match(new RegExp(`(\\d{1,2})\\s+${mKey}`));
           if (mMatch) {
             document.getElementById('matchDate').value = `2026-${mVal}-${mMatch[1].padStart(2, '0')}`;
             updateDayName();
@@ -361,16 +387,15 @@
       ];
       catPatterns.forEach(c => {
         for (const w of c.words) {
-          const m = raw.match(new RegExp(`(\d+)\s+${w}`));
+          const m = raw.match(new RegExp(`(\\d+)\\s+${w}`));
           if (m) { document.getElementById(c.id).value = parseInt(m[1]); break; }
         }
       });
 
       [3, 4, 5].forEach(fNum => {
-        const countBefore = raw.match(new RegExp(`(\d+)\s+(?:αγώνες\s+)?(?:στο\s+)?γήπεδο\s+${fNum}`));
-        if (countBefore) {
-          document.getElementById('f-' + fNum).value = parseInt(countBefore[1]);
-        } else if (new RegExp(`γήπεδο\s+${fNum}`).test(raw) || new RegExp(`γήπεδα.*${fNum}`).test(raw)) {
+        const countBefore = raw.match(new RegExp(`(\\d+)\\s+(?:αγώνες\\s+)?(?:στο\\s+)?γήπεδο\\s+${fNum}`));
+        if (countBefore) document.getElementById('f-' + fNum).value = parseInt(countBefore[1]);
+        else if (new RegExp(`γήπεδο\\s+${fNum}`).test(raw) || new RegExp(`γήπεδα.*${fNum}`).test(raw)) {
           if (parseInt(document.getElementById('f-' + fNum).value) === 0) document.getElementById('f-' + fNum).value = 1;
         }
       });
@@ -381,7 +406,7 @@
 
       SPEAKERS.forEach(s => {
         for (const al of s.aliases) {
-          const m = raw.match(new RegExp(`${al}\s+(\d+)`));
+          const m = raw.match(new RegExp(`${al}\\s+(\\d+)`));
           if (m) { document.getElementById('qsp-' + s.key).value = parseInt(m[1]); break; }
         }
       });
@@ -407,12 +432,13 @@
     }
 
     function switchTab(tab) {
-      ['home', 'finance', 'team'].forEach(t => {
+      ['add', 'cal', 'stats', 'finance', 'team'].forEach(t => {
         document.getElementById('view-' + t).classList.add('hidden');
         document.getElementById('tab-' + t).classList.remove('active');
       });
       document.getElementById('view-' + tab).classList.remove('hidden');
       document.getElementById('tab-' + tab).classList.add('active');
+      if (tab === 'cal') renderCalendar();
     }
 
     async function saveAllFromMainForm() {
@@ -435,7 +461,7 @@
       };
 
       const myMatches = payload.liga + payload.master + payload.trophy + payload.fantasy + payload.legends;
-      if (myMatches > 0) {
+      if (myMatches > 0 || payload.extra_eur > 0) {
         const { error } = await db.from('dimitris_logs').insert([payload]);
         if (error) return alert('Σφάλμα: ' + error.message);
       }
@@ -477,29 +503,114 @@
       location.reload();
     }
 
+    async function deleteMatchLog(id) {
+      if (!confirm('Να διαγραφεί αυτή η καταγραφή αγώνων;')) return;
+      const { error } = await db.from('dimitris_logs').delete().eq('id', id);
+      if (error) return alert('Σφάλμα διαγραφής: ' + error.message);
+      loadAllData();
+    }
+
+    async function deleteExpense(id) {
+      if (!confirm('Να διαγραφεί αυτό το έξοδο;')) return;
+      const { error } = await db.from('expenses').delete().eq('id', id);
+      if (error) return alert('Σφάλμα διαγραφής: ' + error.message);
+      loadAllData();
+    }
+
+    function changeMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const monthNames = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
+      document.getElementById('calMonthTitle').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+      const grid = document.getElementById('calDaysGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const offset = firstDay === 0 ? 6 : firstDay - 1;
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      for (let i = 0; i < offset; i++) grid.innerHTML += `<div></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayLogs = allLogsCache.filter(l => l.match_date === dateStr);
+        const totalDayMatches = dayLogs.reduce((s, r) => s + r.liga + r.master + r.trophy + r.fantasy + r.legends, 0);
+
+        const cell = document.createElement('div');
+        cell.className = 'cal-day' + (totalDayMatches > 0 ? ' has-match' : '');
+        cell.innerHTML = `<span>${d}</span>` + (totalDayMatches > 0 ? `<span class="cal-pill">${totalDayMatches} αγ.</span>` : '');
+        cell.onclick = () => showDayDetails(dateStr, dayLogs);
+        grid.appendChild(cell);
+      }
+    }
+
+    function showDayDetails(dateStr, dayLogs) {
+      document.getElementById('calDetailTitle').textContent = `📅 Ημερομηνία: ${dateStr}`;
+      const box = document.getElementById('calDetailContent');
+      if (!dayLogs.length) {
+        box.innerHTML = '<p class="sub">Δεν υπάρχουν καταχωρημένοι αγώνες αυτή τη μέρα.</p>';
+        return;
+      }
+      box.innerHTML = dayLogs.map(r => {
+        const cats = [];
+        if (r.liga) cats.push(`Liga: ${r.liga}`);
+        if (r.master) cats.push(`Master: ${r.master}`);
+        if (r.trophy) cats.push(`Trophy: ${r.trophy}`);
+        if (r.fantasy) cats.push(`Fantasy: ${r.fantasy}`);
+        if (r.legends) cats.push(`Legends: ${r.legends}`);
+
+        const flds = [];
+        if (r.field_3) flds.push(`Γηπ 3 (${r.field_3})`);
+        if (r.field_4) flds.push(`Γηπ 4 (${r.field_4})`);
+        if (r.field_5) flds.push(`Γηπ 5 (${r.field_5})`);
+
+        const hrs = (r.hours && r.hours.length) ? r.hours.join(', ') : '-';
+        const noteHtml = r.notes ? `<div style="margin-top:6px; color:#fbbf24;">📝 <b>Σημείωση:</b> ${r.notes}</div>` : '';
+
+        return `<div style="background:#0f172a; padding:10px; border-radius:8px; margin-top:8px; border:1px solid #334155;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="color:#34d399;">${r.day_name} • ${r.total_eur}€ ${r.extra_eur > 0 ? `(+${r.extra_eur}€ extra)` : ''}</strong>
+            <button class="btn-del" onclick="deleteMatchLog(${r.id})">🗑️</button>
+          </div>
+          <div style="margin-top:4px; color:#e2e8f0;">🏆 ${cats.join(' | ')}</div>
+          <div style="margin-top:2px; color:#94a3b8;">🏟️ ${flds.join(', ') || '-'} • ⏰ ${hrs}</div>
+          ${noteHtml}
+        </div>`;
+      }).join('');
+    }
+
     async function loadAllData() {
       const [logsRes, expRes, spRes] = await Promise.all([
-        db.from('dimitris_logs').select('*').order('match_date', { ascending: false }),
-        db.from('expenses').select('*').order('exp_date', { ascending: false }),
+        db.from('dimitris_logs').select('*').order('match_date', { ascending: true }).order('id', { ascending: true }),
+        db.from('expenses').select('*').order('exp_date', { ascending: false }).order('id', { ascending: false }),
         db.from('other_speakers').select('*')
       ]);
 
       if (logsRes.error) return;
 
       const logs = logsRes.data || [];
+      allLogsCache = logs;
       const exps = expRes.data || [];
       const others = spRes.data || [];
 
       let cats = { liga: 0, master: 0, trophy: 0, fantasy: 0, legends: 0 };
       let fields = { f3: 0, f4: 0, f5: 0 };
       let hoursCount = {}; HOURS_LIST.forEach(h => hoursCount[h] = 0);
-      let income = 0;
+      let totalIncome = 0;
+      let totalExtra = 0;
 
       logs.forEach(r => {
         cats.liga += r.liga; cats.master += r.master; cats.trophy += r.trophy;
         cats.fantasy += r.fantasy; cats.legends += r.legends;
         fields.f3 += r.field_3; fields.f4 += r.field_4; fields.f5 += r.field_5;
-        income += Number(r.total_eur);
+        totalIncome += Number(r.total_eur || 0);
+        totalExtra += Number(r.extra_eur || 0);
         (r.hours || []).forEach(h => { if (hoursCount[h] !== undefined) hoursCount[h]++; });
       });
 
@@ -522,24 +633,21 @@
         `<div class="mini-box"><span>${h}</span><strong style="color:#38bdf8;">${hoursCount[h]}</strong></div>`
       ).join('');
 
-      document.getElementById('recent-logs').innerHTML = logs.slice(0, 10).map(r => {
-        const dSum = r.liga + r.master + r.trophy + r.fantasy + r.legends;
-        const noteHtml = r.notes ? `<div style="font-size:11px; color:#94a3b8; margin-top:3px;">📝 ${r.notes}</div>` : '';
-        return `<div class="row-item" style="flex-direction:column; align-items:stretch;">
-          <div style="display:flex; justify-content:space-between;">
-            <span>${r.day_name} (${r.match_date})</span>
-            <span><b>${dSum} αγ.</b> • <b style="color:#34d399;">${r.total_eur}€</b></span>
-          </div>
-          ${noteHtml}
-        </div>`;
-      }).join('');
-
+      const matchesOnly = totalIncome - totalExtra;
       const totalExp = exps.reduce((a, b) => a + Number(b.amount), 0);
-      document.getElementById('fin-income').textContent = income + '€';
+      document.getElementById('fin-matches').textContent = matchesOnly + '€';
+      document.getElementById('fin-extra').textContent = totalExtra + '€';
       document.getElementById('fin-expenses').textContent = totalExp + '€';
-      document.getElementById('fin-net').textContent = (income - totalExp) + '€';
+      document.getElementById('fin-net').textContent = (totalIncome - totalExp) + '€';
+
       document.getElementById('expenses-list').innerHTML = exps.map(e =>
-        `<div class="row-item"><span>${e.exp_date} • ${e.description}</span><b style="color:#fb7185;">-${e.amount}€</b></div>`
+        `<div class="row-item">
+          <span>${e.exp_date} • ${e.description}</span>
+          <div style="display:flex; align-items:center;">
+            <b style="color:#fb7185;">-${e.amount}€</b>
+            <button class="btn-del" onclick="deleteExpense(${e.id})">🗑️</button>
+          </div>
+        </div>`
       ).join('');
 
       let spTotals = {}; SPEAKERS.forEach(s => spTotals[s.key] = 0);
@@ -563,6 +671,50 @@
       ).join('') + `<div class="row-item" style="border:1px solid #0284c7;">
         <strong style="color:#38bdf8;">ΓΕΝΙΚΟ ΣΥΝΟΛΟ</strong><strong>${grandTotal}</strong>
       </div>`;
+
+      renderCharts(logs, myTotal, spTotals);
+      renderCalendar();
+    }
+
+    function renderCharts(logs, myTotal, spTotals) {
+      if (typeof Chart === 'undefined') return;
+      const sundays = logs.filter(l => l.day_name === 'ΚΥΡΙΑΚΗ');
+      const weekLabels = sundays.map(s => s.match_date.slice(5));
+      const weekMatches = sundays.map(s => {
+        const m = s.notes && s.notes.match(/(\d+)\s+από/);
+        return m ? parseInt(m[1]) : (s.liga + s.master + s.trophy + s.fantasy + s.legends);
+      });
+
+      if (weeklyChartInst) weeklyChartInst.destroy();
+      weeklyChartInst = new Chart(document.getElementById('weeklyChart'), {
+        type: 'line',
+        data: {
+          labels: weekLabels,
+          datasets: [{
+            label: 'Αγώνες Εβδομάδας',
+            data: weekMatches,
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.2)',
+            tension: 0.3,
+            fill: true
+          }]
+        },
+        options: { plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
+      });
+
+      const spLabels = ['ΔΗΜΗΤΡΗΣ', ...SPEAKERS.map(s => s.label)];
+      const spValues = [myTotal, ...SPEAKERS.map(s => spTotals[s.key])];
+      const spColors = ['#e11d48', ...SPEAKERS.map(() => '#0284c7')];
+
+      if (speakersChartInst) speakersChartInst.destroy();
+      speakersChartInst = new Chart(document.getElementById('speakersChart'), {
+        type: 'bar',
+        data: {
+          labels: spLabels,
+          datasets: [{ label: 'Σύνολο Αγώνων', data: spValues, backgroundColor: spColors, borderRadius: 6 }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 10 } } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
+      });
     }
   </script>
 </body>
