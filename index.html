@@ -183,7 +183,7 @@
             <strong style="font-size:12px; color:#38bdf8;">✅ Τίκαρε τα δικά σου παιχνίδια:</strong>
             <div style="display:flex; gap:6px; align-items:center;">
               <button type="button" class="btn-sm" style="background:#059669; color:#fff; padding:2px 9px; font-weight:800;" onclick="this.closest('#ocrResultsBox').nextElementSibling.click();">✔</button>
-              <button type="button" class="btn-sm" style="background:#334155; color:#f8fafc; padding:2px 8px;" onclick="document.getElementById('ocrMatchesList').innerHTML=''; document.getElementById('ocrResultsBox').classList.add('hidden'); document.getElementById('smartText').value='';">✖</button>
+              <button type="button" class="btn-sm" style="background:#334155; color:#f8fafc; padding:2px 8px;" onclick="document.querySelectorAll('#ocrMatchesList input[type=checkbox]').forEach(cb=>{cb.checked=false;}); document.getElementById('ocrMatchesList').innerHTML=''; document.getElementById('ocrResultsBox').classList.add('hidden'); document.getElementById('smartText').value=''; document.querySelectorAll('#view-add input[type=number]').forEach(inp=>{if(inp.id!=='extraEuro') inp.value=0;}); document.querySelectorAll('#view-add input[type=checkbox]').forEach(cb=>cb.checked=false); const notesEl=document.getElementById('dayNotes'); if(notesEl) notesEl.value=''; if(typeof calcDayTotal==='function') calcDayTotal();">✖</button>
             </div>
           </div>
             <div id="ocrMatchesList"></div>
