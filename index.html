@@ -93,15 +93,15 @@
     </header>
 
     <style>
-      .tabs-carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 6px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-      .tabs-carousel::-webkit-scrollbar { display: none; }
-      .tabs-page { flex: 0 0 100%; scroll-snap-align: start; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .tabs-page button { width: 100%; padding: 12px 10px; font-size: 15px; font-weight: 700; border-radius: 10px; text-align: center; background: #1e293b !important; color: #f8fafc !important; border: 1px solid #334155 !important; cursor: pointer; }
+      nav.tabs-carousel { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; scroll-snap-type: x mandatory; gap: 12px; padding: 6px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; }
+      nav.tabs-carousel::-webkit-scrollbar { display: none; }
+      .tabs-page { flex: 0 0 100% !important; scroll-snap-align: start; display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px; align-content: start; }
+      .tabs-page button { width: 100% !important; padding: 12px 10px; font-size: 15px; font-weight: 700; border-radius: 10px; text-align: center; background: #1e293b !important; color: #f8fafc !important; border: 1px solid #334155 !important; cursor: pointer; }
       .tabs-page button.active { background: rgba(16,185,129,0.22) !important; border-color: #10b981 !important; color: #34d399 !important; }
       @media (min-width: 768px) {
-        .tabs-carousel { justify-content: center; }
-        .tabs-page { flex: 0 0 auto; display: flex; flex-direction: row; }
-        .tabs-page button { width: auto; padding: 10px 18px; font-size: 14px; }
+        nav.tabs-carousel { justify-content: center !important; overflow-x: visible !important; }
+        .tabs-page { flex: 0 0 auto !important; display: flex !important; flex-direction: row !important; }
+        .tabs-page button { width: auto !important; padding: 10px 18px; font-size: 14px; }
       }
     </style>
       <div class="tabs-page">
