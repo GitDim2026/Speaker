@@ -654,9 +654,9 @@ const tB = teamMap[m.team_b_id || m.team_b || m.away_team_id] || '';
         let stHtml = '';
         leagues.forEach(function(lg) {
           const teams = {};
-          allM.filter(function(m) {
-            return m.league_id === lg.id && m.score_a !== null && m.score_a !== undefined && m.score_b !== null && m.score_b !== undefined && (m.match_status === 'Finished' || m.match_status === 'Completed' || m.is_finished === true || m.status === 'finished');
-          }).forEach(function(m) {
+       allM.filter(function(m) {
+         return m.league_id === lg.id && m.score_a !== null && m.score_a !== undefined && m.score_b !== null && m.score_b !== undefined && m.match_status !== 'Live' && m.match_status !== 'Scheduled';
+       }).forEach(function(m) {
 const idA = m.team_a_id || m.team_a || m.home_team_id;
 const idB = m.team_b_id || m.team_b || m.away_team_id;
 const nA = teamMap[idA] || 'Ομάδα Α';
