@@ -597,91 +597,103 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download = `SALONICUP_2026_2027_${new Date().toISOString().split('T')[0]}.xlsx`; a.click();
     }
     let whatsNextLoaded = false;
-        function extractNextData(html) {
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const rawScripts = Array.from(doc.querySelectorAll('script')).map(function(sc) { return sc.textContent; }).join('\n');
-      const clean = rawScripts.replace(/\\"/g, '"').replace(/\\n/g, '\n');
-      return doc.body.innerText + '\n' + clean;
-    }
-	async function loadWhatsNext(force = false) {
+    async function loadWhatsNext(force = false) {
       if (whatsNextLoaded && !force) return;
       const mBox = document.getElementById('nextMatchesBox');
       const sBox = document.getElementById('nextStandingsBox');
-      mBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση αγώνων έως Κυριακή από SalonicApp...</p>';
+      mBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση αγώνων έως Κυριακή...</p>';
       sBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση βαθμολογιών...</p>';
 
       var s = String.fromCharCode(47);
-      const dayNames = ['ΚΥΡΙΑΚΗ','ΔΕΥΤΕΡΑ','ΤΡΙΤΗ','ΤΕΤΑΡΤΗ','ΠΕΜΠΤΗ','ΠΑΡΑΣΚΕΥΗ','ΣΑΒΒΑΤΟ'];
-      const now = new Date();
-      const startDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const daysToSun = 6;
+      const S_URL = 'https:' + s + s + 'ulnllizqtgenkdgzdnus.supabase.co' + s + 'rest' + s + 'v1' + s;
+      const S_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVsbmxsaXpxdGdlbmtkZ3pkbnVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQwNjgzMDQsImV4cCI6MjA5OTY0NDMwNH0.0BYN7EIFnhSHekuq4F-EvM6DJpVaGTXCwKfQegpOPws';
+      const hdrs = { apikey: S_KEY, Authorization: 'Bearer ' + S_KEY };
 
-      const datesList = [];
-      for (let i = 0; i <= daysToSun; i++) {
-        const d = new Date(startDay);
-        d.setDate(startDay.getDate() + i);
-        const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        datesList.push({ iso: iso, dayName: dayNames[d.getDay()] });
-      }
+      const leagues = [
+        { name: 'Liga Salonicup', id: 'a5c4c04a-0dc2-4950-9324-cd8501e3d3d9', color: '#60a5fa', hex: '#3b82f6' },
+        { name: 'Master League', id: 'c17fb933-4c7b-4fb5-a08f-8e8f6042d4e6', color: '#34d399', hex: '#10b981' },
+        { name: 'SKG Trophy', id: '36da60a4-1b96-41fa-a970-1c13d60abba7', color: '#f87171', hex: '#ef4444' },
+        { name: 'Fantasy League', id: '5efda493-1b8a-4f27-974f-12d5f217b875', color: '#facc15', hex: '#eab308' },
+        { name: 'Legends League', id: '8a7f226c-47d1-4981-8395-88285536bca7', color: '#c084fc', hex: '#a855f7' }
+      ];
+      const lgMap = {};
+      leagues.forEach(function(l) { lgMap[l.id] = l; });
 
       try {
-        let matchesHtml = '';
-        for (const dt of datesList) {
-          const html = await fetch(s + 'api' + s + 'salonicup?date=' + dt.iso).then(function(r) { return r.text(); });
-          const fullTxt = extractNextData(html);
-          let dayItems = [];
-          const mRegex = /"home_team"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"[^}]*\}[\s\S]*?"away_team"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"[^}]*\}[\s\S]*?"match_time"\s*:\s*"([^"]+)"/g;
-          let matchObj;
-          while ((matchObj = mRegex.exec(fullTxt)) !== null) {
-            dayItems.push('<div class="row-item"><span><b style="color:#fbbf24;">' + matchObj[3].slice(0,5) + '</b> • ' + matchObj[1] + ' – ' + matchObj[2] + '</span></div>');
-          }
-          if (dayItems.length === 0) {
-            const lines = fullTxt.split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
-            for (let i = 0; i < lines.length; i++) {
-              if (/^\d{2}:\d{2}$/.test(lines[i])) {
-                const tA = (lines[i - 1] || '').replace(/["{},]/g, '');
-                const tB = (lines[i + 1] || '').replace(/["{},]/g, '');
-                if (tA.length > 1 && tB.length > 1 && !tA.includes('/')) {
-                  dayItems.push('<div class="row-item"><span><b style="color:#fbbf24;">' + lines[i] + '</b> • ' + tA + ' – ' + tB + '</span></div>');
-                }
-              }
-            }
-          }
-          if (dayItems.length > 0) {
-            matchesHtml += '<div style="margin-bottom:12px;"><strong style="color:#34d399; font-size:13px; display:block; margin-bottom:6px;">📅 ' + dt.dayName + ' ' + formatGR(dt.iso) + '</strong>' + dayItems.join('') + '</div>';
-          }
-        }
-        mBox.innerHTML = matchesHtml || '<p class="sub">Δεν βρέθηκαν αγώνες έως Κυριακή. Πάτα 🔄 Ανανέωση.</p>';
+        const leagueIds = leagues.map(function(l) { return l.id; }).join(',');
+        const q = 'matches?select=*,team_a_data:team_a(name),team_b_data:team_b(name)&league_id=in.(' + leagueIds + ')&order=match_date.asc';
+        const allM = await fetch(S_URL + q, { headers: hdrs }).then(function(r) { return r.json(); });
 
-        const leagues = [
-          { name: 'Liga Salonicup', id: 'a5c4c04a-0dc2-4950-9324-cd8501e3d3d9', color: '#60a5fa', hex: '#3b82f6' },
-          { name: 'Master League', id: 'c17fb933-4c7b-4fb5-a08f-8e8f6042d4e6', color: '#34d399', hex: '#10b981' },
-          { name: 'SKG Trophy', id: '36da60a4-1b96-41fa-a970-1c13d60abba7', color: '#f87171', hex: '#ef4444' },
-          { name: 'Fantasy League', id: '5efda493-1b8a-4f27-974f-12d5f217b875', color: '#facc15', hex: '#eab308' },
-          { name: 'Legends League', id: '8a7f226c-47d1-4981-8395-88285536bca7', color: '#c084fc', hex: '#a855f7' }
-        ];
-        let stHtml = '';
-        for (const lg of leagues) {
-          const stRaw = await fetch(s + 'api' + s + 'salonicup?league=' + lg.id).then(function(r) { return r.text(); });
-          const stTxt = extractNextData(stRaw);
-          const stDoc = new DOMParser().parseFromString(stRaw, 'text/html');
-          const tbl = stDoc.querySelector('table');
-          if (tbl) {
-            const rows = Array.from(tbl.querySelectorAll('tr')).slice(1).map(function(tr) {
-              const tds = Array.from(tr.querySelectorAll('td')).map(function(td) { return td.textContent.trim(); });
-              return tds.length >= 7 ? '<tr><td>' + tds[0] + '</td><td>' + tds[1] + '</td><td>' + tds[2] + '</td><td>' + tds[5] + '</td><td style="color:' + lg.color + ';">' + tds[6] + '</td></tr>' : '';
-            }).join('');
-            stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Αγ.</th><th>ΔΓ</th><th>Βαθ.</th></tr>' + rows + '</table></div>';
-          } else {
-            const teamRx = /"team_name"\s*:\s*"([^"]+)"[\s\S]*?"played"\s*:\s*(\d+)[\s\S]*?"points"\s*:\s*(\d+)/g;
-            let tM, idxR = 1, rList = '';
-            while ((tM = teamRx.exec(stTxt)) !== null) {
-              rList += '<tr><td>' + (idxR++) + '</td><td>' + tM[1] + '</td><td>' + tM[2] + '</td><td style="color:' + lg.color + ';">' + tM[3] + '</td></tr>';
-            }
-            if (rList) {
-              stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Αγ.</th><th>Βαθ.</th></tr>' + rList + '</table></div>';
-            }
+        const now = new Date();
+        const startIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        const daysToSun = (7 - now.getDay()) % 7 || 7;
+        const endD = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysToSun);
+        const endIso = endD.getFullYear() + '-' + String(endD.getMonth() + 1).padStart(2, '0') + '-' + String(endD.getDate()).padStart(2, '0');
+
+        const byDate = {};
+        allM.forEach(function(m) {
+          const dStr = (m.match_date || '').slice(0, 10);
+          if (dStr >= startIso && dStr <= endIso) {
+            if (!byDate[dStr]) byDate[dStr] = [];
+            byDate[dStr].push(m);
           }
+        });
+
+        const dayNames = ['ΚΥΡΙΑΚΗ','ΔΕΥΤΕΡΑ','ΤΡΙΤΗ','ΤΕΤΑΡΤΗ','ΠΕΜΠΤΗ','ΠΑΡΑΣΚΕΥΗ','ΣΑΒΒΑΤΟ'];
+        const sortedD = Object.keys(byDate).sort();
+        if (!sortedD.length) {
+          mBox.innerHTML = '<p class="sub">Δεν υπάρχουν προγραμματισμένοι αγώνες έως Κυριακή (' + formatGR(endIso) + ').</p>';
+        } else {
+          mBox.innerHTML = sortedD.map(function(iso) {
+            const dObj = new Date(iso);
+            const items = byDate[iso].sort(function(a, b) {
+              return String(a.match_time || a.match_date || '').localeCompare(String(b.match_time || b.match_date || ''));
+            }).map(function(m) {
+              const lg = lgMap[m.league_id] || { name: 'Liga', color: '#34d399', hex: '#10b981' };
+              const tA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '';
+              const tB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : '';
+              const tm = m.match_time ? String(m.match_time).slice(0, 5) : ((m.match_date && m.match_date.includes('T')) ? m.match_date.split('T')[1].slice(0, 5) : '');
+              const fld = m.field ? 'Γηπ. ' + m.field : (m.pitch ? 'Γηπ. ' + m.pitch : '');
+              const sc = (m.score_a !== null && m.score_a !== undefined && m.score_b !== null && m.score_b !== undefined && m.match_status !== 'Scheduled') ? ' (' + m.score_a + '–' + m.score_b + ')' : '';
+              return '<div class="row-item" style="border-left:3px solid ' + lg.hex + ';"><span><b style="color:#fbbf24;">' + tm + '</b> • ' + tA + ' – ' + tB + sc + (fld ? ' <span class="sub">(' + fld + ')</span>' : '') + '</span><span class="pill-cat" style="background:rgba(255,255,255,0.07); color:' + lg.color + ';">' + lg.name.split(' ')[0] + '</span></div>';
+            }).join('');
+            return '<div style="margin-bottom:12px;"><strong style="color:#34d399; font-size:13px; display:block; margin-bottom:6px;">📅 ' + dayNames[dObj.getDay()] + ' ' + formatGR(iso) + '</strong>' + items + '</div>';
+          }).join('');
+        }
+
+        let stHtml = '';
+        leagues.forEach(function(lg) {
+          const teams = {};
+          allM.filter(function(m) {
+            return m.league_id === lg.id && m.score_a !== null && m.score_a !== undefined && m.score_b !== null && m.score_b !== undefined && (m.match_status === 'Finished' || m.match_status === 'Completed' || m.is_finished === true || m.status === 'finished');
+          }).forEach(function(m) {
+            const idA = m.team_a, idB = m.team_b;
+            const nA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : 'Ομάδα Α';
+            const nB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : 'Ομάδα Β';
+            if (!teams[idA]) teams[idA] = { name: nA, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+            if (!teams[idB]) teams[idB] = { name: nB, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+            const sA = Number(m.score_a), sB = Number(m.score_b);
+            teams[idA].p++; teams[idB].p++;
+            teams[idA].gf += sA; teams[idA].ga += sB;
+            teams[idB].gf += sB; teams[idB].ga += sA;
+            if (sA > sB) { teams[idA].w++; teams[idA].pts += 3; teams[idB].l++; }
+            else if (sB > sA) { teams[idB].w++; teams[idB].pts += 3; teams[idA].l++; }
+            else { teams[idA].d++; teams[idA].pts += 1; teams[idB].d++; teams[idB].pts += 1; }
+          });
+
+          const sortedT = Object.values(teams).sort(function(a, b) {
+            return (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf);
+          });
+          if (sortedT.length > 0) {
+            const rows = sortedT.map(function(t, idx) {
+              const dg = t.gf - t.ga;
+              const dgStr = dg > 0 ? '+' + dg : String(dg);
+              return '<tr><td>' + (idx + 1) + '</td><td>' + t.name + '</td><td>' + t.p + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td><td>' + dgStr + '</td><td style="color:' + lg.color + ';">' + t.pts + '</td></tr>';
+            }).join('');
+            stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Α</th><th>Ν</th><th>Ι</th><th>Η</th><th>ΔΓ</th><th>ΒΑΘ</th></tr>' + rows + '</table></div>';
+          }
+        });
+        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν βαθμολογίες.</p>';
         whatsNextLoaded = true;
       } catch (err) {
         mBox.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
