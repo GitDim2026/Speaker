@@ -133,7 +133,10 @@
 
       <section id="view-cal" class="hidden">
         <div class="card" id="calDetailBox" style="position:sticky; top:105px; z-index:9; border-color:#10b981;">
-          <h3 id="calDetailTitle">Επίλεξε μια ημερομηνία στο ημερολόγιο</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h3 id="calDetailTitle" style="margin:0;">Επίλεξε μια ημερομηνία στο ημερολόγιο</h3>
+            <button type="button" class="btn-sm" style="background:#334155; color:#f8fafc; padding:3px 9px;" onclick="document.getElementById('calDetailTitle').textContent='Επίλεξε μια ημερομηνία στο ημερολόγιο'; document.getElementById('calDetailContent').innerHTML='<span class=\'sub\'>Πάτα πάνω σε οποιαδήποτε μέρα για να δεις ή να προσθέσεις σημειώσεις.</span>';">✖</button>
+          </div>
           <div id="calDetailContent" class="sub">Πάτα πάνω σε οποιαδήποτε μέρα για να δεις ή να προσθέσεις σημειώσεις.</div>
         </div>
         <div id="allMonthsContainer"></div>
@@ -432,7 +435,18 @@
       await db.from('dimitris_logs').delete().eq('id', id); await loadAllData();
       if (r) showDayDetails(r.match_date, allLogsCache.filter(l => l.match_date===r.match_date));
     }
-    async function deleteExpense(id) { if (confirm('Διαγραφή εξόδου;')) { await db.from('expenses').delete().eq('id', id); loadAllData(); } }
+        async function editExpense(id, oldDesc, oldAmount) {
+      const newDesc = prompt('Διόρθωση περιγραφής εξόδου:', oldDesc);
+      if (newDesc === null) return;
+      const newAmtStr = prompt('Διόρθωση ποσού (€):', oldAmount);
+      if (newAmtStr === null) return;
+      const newAmt = parseFloat(newAmtStr.replace(',', '.'));
+      if (isNaN(newAmt) || newAmt <= 0) { alert('Μη έγκυρο ποσό!'); return; }
+      await db.from('expenses').update({ description: newDesc.trim(), amount: newAmt }).eq('id', id);
+      loadAllData();
+    }
+
+	async function deleteExpense(id) { if (confirm('Διαγραφή εξόδου;')) { await db.from('expenses').delete().eq('id', id); loadAllData(); } }
     function renderCalendar() {
       const mN = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
       const container = document.getElementById('allMonthsContainer');
