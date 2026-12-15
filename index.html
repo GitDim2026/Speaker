@@ -619,7 +619,7 @@
       const lgMap = {};
       leagues.forEach(function(l) { lgMap[l.id] = l; });
    try {
-     const allM = await fetch(S_URL + 'matches?select=*,team_a_data:team_a(name),team_b_data:team_b(name)&limit=5000', { headers: hdrs }).then(function(r) { return r.json(); });
+     const allM = await fetch(S_URL + 'matches?select=*,team_a_data:team_a(name),team_b_data:team_b(name)&order=match_date.desc&limit=1000', { headers: hdrs }).then(function(r) { return r.json(); });
         const now = new Date();
         const startIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
         const daysToSun = (7 - now.getDay()) % 7 || 7;
