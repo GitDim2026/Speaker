@@ -619,10 +619,14 @@
       const lgMap = {};
       leagues.forEach(function(l) { lgMap[l.id] = l; });
       try {
-        const leagueIds = leagues.map(function(l) { return l.id; }).join(',');
-        const [allM, allT] = await Promise.all([
-          fetch(S_URL + 'matches?select=*&league_id=in.(' + leagueIds + ')&order=match_date.asc', { headers: hdrs }).then(function(r) { return r.json(); }),
-          fetch(S_URL + 'teams?select=*', { headers: hdrs }).then(function(r) { return r.json(); })
+	        try {
+        const allM = await fetch(S_URL + 'matches?select=*', { headers: hdrs }).then(function(r) { return r.json(); });
+        const teamMap = {};
+        try {
+          const allT = await fetch(S_URL + 'teams?select=*', { headers: hdrs }).then(function(r) { return r.json(); });
+          if (Array.isArray(allT)) allT.forEach(function(t) { teamMap[t.id] = t.name || t.team_name || ''; });
+        } catch (eT) {}
+URL + 'teams?select=*', { headers: hdrs }).then(function(r) { return r.json(); })
         ]);
         const teamMap = {};
         if (Array.isArray(allT)) {
