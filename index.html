@@ -655,7 +655,7 @@ const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + 
         const dm = txtLines[i].match(new RegExp(['^(\\d{2})', '(\\d{2})', '(\\d{4})\\s+(\\d{2}:\\d{2})$'].join(s)));
                 const mDate = new Date(+dm[3], +dm[2] - 1, +dm[1], 12, 0, 0);
                 if (mDate >= startDay && mDate <= endSun) {
-                  const iso = `${dm[3]}-${dm[2]}-${dm[1]}`;
+          const iso = dm[3] + '-' + dm[2] + '-' + dm[1];
                   const teamA = txtLines[i - 3] || txtLines[i - 2] || '';
                   const teamB = txtLines[i - 1] || '';
                   const field = (txtLines[i + 1] && txtLines[i + 1].includes('Γηπ')) ? txtLines[i + 1] : '';
