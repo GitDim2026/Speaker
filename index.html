@@ -619,7 +619,7 @@
       const lgMap = {};
       leagues.forEach(function(l) { lgMap[l.id] = l; });
    try {
-     const allM = await fetch(S_URL + 'matches?select=*,team_a_data:team_a(name),team_b_data:team_b(name)', { headers: hdrs }).then(function(r) { return r.json(); });
+     const allM = await fetch(S_URL + 'matches?select=*,team_a_data:team_a(name),team_b_data:team_b(name)&limit=5000', { headers: hdrs }).then(function(r) { return r.json(); });
         const now = new Date();
         const startIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
         const daysToSun = (7 - now.getDay()) % 7 || 7;
@@ -675,14 +675,14 @@
             allM.filter(function(m) {
               if (m.league_id !== lg.id) return false;
               const keys = Object.keys(m);
-              const kA = keys.find(function(k) { return k.includes('score') && (k.includes('_a') || k.includes('home') || k.endsWith('a')); });
-              const kB = keys.find(function(k) { return k.includes('score') && (k.includes('_b') || k.includes('away') || k.endsWith('b')); });
+              const kA = keys.find(function(k) { return (k.includes('score') || k.includes('goal')) && (k.includes('_a') || k.includes('home') || k.endsWith('a')); });
+              const kB = keys.find(function(k) { return (k.includes('score') || k.includes('goal')) && (k.includes('_b') || k.includes('away') || k.endsWith('b')); });
               const vA = kA ? m[kA] : null, vB = kB ? m[kB] : null;
               return vA !== null && vA !== undefined && vB !== null && vB !== undefined && m.match_status !== 'Live' && m.match_status !== 'Scheduled';
             }).forEach(function(m) {
               const keys = Object.keys(m);
-              const kA = keys.find(function(k) { return k.includes('score') && (k.includes('_a') || k.includes('home') || k.endsWith('a')); });
-              const kB = keys.find(function(k) { return k.includes('score') && (k.includes('_b') || k.includes('away') || k.endsWith('b')); });
+              const kA = keys.find(function(k) { return (k.includes('score') || k.includes('goal')) && (k.includes('_a') || k.includes('home') || k.endsWith('a')); });
+              const kB = keys.find(function(k) { return (k.includes('score') || k.includes('goal')) && (k.includes('_b') || k.includes('away') || k.endsWith('b')); });
               const sA = Number(m[kA]), sB = Number(m[kB]);
               const idA = m.team_a || m.team_a_id;
               const idB = m.team_b || m.team_b_id;
