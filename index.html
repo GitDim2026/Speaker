@@ -115,22 +115,11 @@
 	 </section>
 
       <section id="view-cal" class="hidden">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <button class="btn-sm" onclick="changeMonth(-1)">◀ Προηγ.</button>
-            <strong id="calMonthTitle" style="color:#10b981; font-size:15px;">Μήνας</strong>
-            <button class="btn-sm" onclick="changeMonth(1)">Επόμ. ▶</button>
-          </div>
-          <div class="cal-grid">
-            <div class="cal-head">ΔΕ</div><div class="cal-head">ΤΡ</div><div class="cal-head">ΤΕ</div>
-            <div class="cal-head">ΠΕ</div><div class="cal-head">ΠΑ</div><div class="cal-head">ΣΑ</div><div class="cal-head">ΚΥ</div>
-          </div>
-          <div class="cal-grid" id="calDaysGrid"></div>
-        </div>
-        <div class="card" id="calDetailBox">
+        <div class="card" id="calDetailBox" style="position:sticky; top:105px; z-index:9; border-color:#10b981;">
           <h3 id="calDetailTitle">Επίλεξε μια ημερομηνία στο ημερολόγιο</h3>
           <div id="calDetailContent" class="sub">Πάτα πάνω σε οποιαδήποτε μέρα για να δεις ή να προσθέσεις σημειώσεις.</div>
         </div>
+        <div id="allMonthsContainer"></div>
       </section>
 
       <section id="view-finance" class="hidden">
@@ -144,7 +133,8 @@
           <h3 style="color:#fb7185;">+ Καταγραφή Εξόδου</h3>
           <div class="grid-2"><input type="date" id="expDate"><input type="number" id="expAmount" placeholder="Ποσό €"></div>
           <input type="text" id="expDesc" placeholder="Περιγραφή (π.χ. Βενζίνη, Καφέδες)" style="margin-top:8px;">
-          <button class="btn-red" onclick="saveExpense()">Προσθήκη Εξόδου</button>
+          <input type="text" id="expNotes" placeholder="Σχόλια εξόδου (προαιρετικό)" style="margin-top:8px;">
+		  <button class="btn-red" onclick="saveExpense()">Προσθήκη Εξόδου</button>
         </div>
         <div class="card"><h3>Ιστορικό Εξόδων</h3><div id="expenses-list"></div></div>
       </section>
@@ -395,24 +385,50 @@
       if (r) showDayDetails(r.match_date, allLogsCache.filter(l => l.match_date===r.match_date));
     }
     async function deleteExpense(id) { if (confirm('Διαγραφή εξόδου;')) { await db.from('expenses').delete().eq('id', id); loadAllData(); } }
-    function changeMonth(d) { calMonth+=d; if (calMonth<0){calMonth=11;calYear--;} if (calMonth>11){calMonth=0;calYear++;} renderCalendar(); }
     function renderCalendar() {
       const mN = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
-      document.getElementById('calMonthTitle').textContent = `${mN[calMonth]} ${calYear}`;
-      const grid = document.getElementById('calDaysGrid'); grid.innerHTML = '';
-      const fd = new Date(calYear, calMonth, 1).getDay(), off = fd===0?6:fd-1, dim = new Date(calYear, calMonth+1, 0).getDate();
-      for (let i=0; i<off; i++) grid.innerHTML += `<div></div>`;
-      for (let d=1; d<=dim; d++) {
-        const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        const dl = allLogsCache.filter(l => l.match_date===ds), tot = dl.reduce((s,r)=>s+r.liga+r.master+r.trophy+r.fantasy+r.legends,0), hn = dl.some(r=>r.notes?.trim());
-         const histTot = {'2026-09-17':1,'2026-09-18':4,'2026-09-19':4,'2026-09-20':6,'2026-09-24':2,'2026-09-25':5,'2026-09-26':4,'2026-09-27':6,'2026-10-01':0,'2026-10-02':7,'2026-10-03':5,'2026-10-04':6,'2026-10-08':3,'2026-10-09':8,'2026-10-10':5,'2026-10-11':8,'2026-10-14':1,'2026-10-15':6,'2026-10-16':7,'2026-10-17':3,'2026-10-18':1,'2026-10-22':3,'2026-10-23':10,'2026-10-24':3,'2026-10-25':4,'2026-10-29':3,'2026-10-30':4,'2026-10-31':7,'2026-11-01':8,'2026-11-05':3,'2026-11-06':9,'2026-11-07':7,'2026-11-08':4,'2026-11-12':2,'2026-11-13':4,'2026-11-14':5,'2026-11-15':7,'2026-11-19':2,'2026-11-20':3,'2026-11-21':0,'2026-11-22':8,'2026-11-25':1,'2026-11-26':2,'2026-11-27':5,'2026-11-28':3,'2026-11-29':0,'2026-12-02':1,'2026-12-03':3,'2026-12-04':4,'2026-12-05':2,'2026-12-06':6,'2026-12-09':1,'2026-12-10':2,'2026-12-11':6,'2026-12-12':4,'2026-12-13':5};
-        const othDay = allOthersCache.filter(o => o.week_end_date===ds).reduce((a,row)=>a+SPEAKERS.reduce((sA,sp)=>sA+(row[sp.key]||0),0),0);
-        const dayAll = histTot[ds] !== undefined ? histTot[ds] : (tot + othDay);
-        const lbl = dayAll > tot ? `${tot} από ${dayAll}` : `${tot} αγ.`;
-        const cell = document.createElement('div'); cell.className = 'cal-day'+(tot>0?' has-match':(hn?' has-note':''));
-        cell.innerHTML = `<span>${d}</span>` + (tot>0 ? `<span class="cal-pill">${lbl}${hn?' 📝':''}</span>` : (hn ? `<span style="font-size:11px;">📝</span>` : ''));
-        cell.onclick = () => showDayDetails(ds, dl); grid.appendChild(cell);
-      }
+      const container = document.getElementById('allMonthsContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const ymSet = new Set();
+      const now = new Date();
+      ymSet.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
+      allLogsCache.forEach(l => { if (l.match_date) ymSet.add(l.match_date.slice(0, 7)); });
+      const sortedMonths = Array.from(ymSet).sort().reverse();
+
+      sortedMonths.forEach(ym => {
+        const [yStr, mStr] = ym.split('-');
+        const y = parseInt(yStr), mIdx = parseInt(mStr) - 1;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<strong style="color:#10b981; font-size:15px; display:block; text-align:center; margin-bottom:8px;">📅 ${mN[mIdx]} ${y}</strong>
+          <div class="cal-grid">
+            <div class="cal-head">ΔΕ</div><div class="cal-head">ΤΡ</div><div class="cal-head">ΤΕ</div>
+            <div class="cal-head">ΠΕ</div><div class="cal-head">ΠΑ</div><div class="cal-head">ΣΑ</div><div class="cal-head">ΚΥ</div>
+          </div>`;
+        const grid = document.createElement('div');
+        grid.className = 'cal-grid';
+        const fd = new Date(y, mIdx, 1).getDay(), off = fd === 0 ? 6 : fd - 1, dim = new Date(y, mIdx + 1, 0).getDate();
+        for (let i = 0; i < off; i++) grid.innerHTML += `<div></div>`;
+        for (let d = 1; d <= dim; d++) {
+          const ds = `${y}-${String(mIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const dl = allLogsCache.filter(l => l.match_date === ds);
+          const tot = dl.reduce((s, r) => s + r.liga + r.master + r.trophy + r.fantasy + r.legends, 0);
+          const hn = dl.some(r => r.notes?.trim());
+          const histTot = {'2026-09-17':1,'2026-09-18':4,'2026-09-19':4,'2026-09-20':6,'2026-09-24':2,'2026-09-25':5,'2026-09-26':4,'2026-09-27':6,'2026-10-01':0,'2026-10-02':7,'2026-10-03':5,'2026-10-04':6,'2026-10-08':3,'2026-10-09':8,'2026-10-10':5,'2026-10-11':8,'2026-10-14':1,'2026-10-15':6,'2026-10-16':7,'2026-10-17':3,'2026-10-18':1,'2026-10-22':3,'2026-10-23':10,'2026-10-24':3,'2026-10-25':4,'2026-10-29':3,'2026-10-30':4,'2026-10-31':7,'2026-11-01':8,'2026-11-05':3,'2026-11-06':9,'2026-11-07':7,'2026-11-08':4,'2026-11-12':2,'2026-11-13':4,'2026-11-14':5,'2026-11-15':7,'2026-11-19':2,'2026-11-20':3,'2026-11-21':0,'2026-11-22':8,'2026-11-25':1,'2026-11-26':2,'2026-11-27':5,'2026-11-28':3,'2026-11-29':0,'2026-12-02':1,'2026-12-03':3,'2026-12-04':4,'2026-12-05':2,'2026-12-06':6,'2026-12-09':1,'2026-12-10':2,'2026-12-11':6,'2026-12-12':4,'2026-12-13':5};
+          const othDay = allOthersCache.filter(o => o.week_end_date === ds).reduce((a, row) => a + SPEAKERS.reduce((sA, sp) => sA + (row[sp.key] || 0), 0), 0);
+          const dayAll = histTot[ds] !== undefined ? histTot[ds] : (tot + othDay);
+          const lbl = dayAll > tot ? `${tot} από ${dayAll}` : `${tot} αγ.`;
+          const cell = document.createElement('div');
+          cell.className = 'cal-day' + (tot > 0 ? ' has-match' : (hn ? ' has-note' : ''));
+          cell.innerHTML = `<span>${d}</span>` + (tot > 0 ? `<span class="cal-pill">${lbl}${hn ? ' 📝' : ''}</span>` : (hn ? `<span style="font-size:11px;">📝</span>` : ''));
+          cell.onclick = () => showDayDetails(ds, dl);
+          grid.appendChild(cell);
+        }
+        card.appendChild(grid);
+        container.appendChild(card);
+      });
     }
     function showDayDetails(ds, dl) {
       document.getElementById('calDetailTitle').textContent = `📅 Ημερομηνία: ${formatGR(ds)}`;
