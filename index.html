@@ -606,6 +606,33 @@
 
       var s = String.fromCharCode(47);
 const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + encodeURIComponent(u);
+    let whatsNextLoaded = false;
+    async function fetchHtmlViaProxy(targetUrl) {
+      var s = String.fromCharCode(47);
+      const proxies = [
+        'https:' + s + s + 'corsproxy.io' + s + '?' + encodeURIComponent(targetUrl),
+        'https:' + s + s + 'codetabs.com' + s + 'v1' + s + 'proxy?quest=' + encodeURIComponent(targetUrl)
+      ];
+      for (const pUrl of proxies) {
+        try {
+          const res = await fetch(pUrl);
+          if (res.ok) {
+            const txt = await res.text();
+            if (txt && txt.length > 500) return txt;
+          }
+        } catch (e) {}
+      }
+      throw new Error('Proxy failed');
+    }
+
+    async function loadWhatsNext(force = false) {
+      if (whatsNextLoaded && !force) return;
+      const mBox = document.getElementById('nextMatchesBox');
+      const sBox = document.getElementById('nextStandingsBox');
+      mBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση αγώνων έως Κυριακή από Salonicup.gr...</p>';
+      sBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση βαθμολογιών...</p>';
+
+      var s = String.fromCharCode(47);
       const leagues = [
         { name: 'Liga Salonicup', slug: 'liga-salonicup', color: '#60a5fa', hex: '#3b82f6' },
         { name: 'Master League', slug: 'master-league', color: '#34d399', hex: '#10b981' },
@@ -615,8 +642,8 @@ const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + 
       ];
 
       try {
-        const homeRes = await fetch(proxy('https:' + s + s + 'salonicup.gr' + s)).then(r => r.json());
-        const doc = new DOMParser().parseFromString(homeRes.contents, 'text/html');
+        const homeHtml = await fetchHtmlViaProxy('https:' + s + s + 'salonicup.gr' + s);
+        const doc = new DOMParser().parseFromString(homeHtml, 'text/html');
         let stHtml = '';
         leagues.forEach(lg => {
           const headings = Array.from(doc.querySelectorAll('h2, h3, h4, div, p')).filter(el => el.textContent.trim() === lg.name);
@@ -633,12 +660,12 @@ const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + 
           if (tbl) {
             const rows = Array.from(tbl.querySelectorAll('tr')).slice(1).map(tr => {
               const tds = Array.from(tr.querySelectorAll('td, th')).map(td => td.textContent.trim().replace(/\s+/g, ' '));
-              return tds.length >= 4 ? `<tr><td>${tds[0]}</td><td>${tds[1]}</td><td>${tds[2]}</td><td style="color:${lg.color};">${tds[3]}</td></tr>` : '';
+              return tds.length >= 4 ? '<tr><td>' + tds[0] + '</td><td>' + tds[1] + '</td><td>' + tds[2] + '</td><td style="color:' + lg.color + ';">' + tds[3] + '</td></tr>' : '';
             }).join('');
-            stHtml += `<div style="margin-bottom:14px;"><strong style="color:${lg.color}; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ${lg.hex}; padding-left:6px;">${lg.name}</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Αγ.</th><th>Βαθ.</th></tr>${rows}</table></div>`;
+            stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Αγ.</th><th>Βαθ.</th></tr>' + rows + '</table></div>';
           }
         });
-        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν πίνακες βαθμολογίας. Πάτα Ανανέωση.</p>';
+        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν πίνακες βαθμολογίας.</p>';
 
         const now = new Date();
         const startDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -648,13 +675,12 @@ const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + 
         endSun.setHours(23, 59, 59, 999);
 
         const byDate = {};
+        const rx = new RegExp(['^(\\d{2})', '(\\d{2})', '(\\d{4})\\s+(\\d{2}:\\d{2})$'].join(s));
         await Promise.all(leagues.map(async function(lg) {
           try {
-            const url = 'https:' + s + s + 'salonicup.gr' + s + lg.slug + s;
-            const res = await fetch(proxy(url)).then(function(r) { return r.json(); });
-            const lDoc = new DOMParser().parseFromString(res.contents, 'text/html');
+            const lHtml = await fetchHtmlViaProxy('https:' + s + s + 'salonicup.gr' + s + lg.slug + s);
+            const lDoc = new DOMParser().parseFromString(lHtml, 'text/html');
             const txtLines = lDoc.body.innerText.split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
-const rx = new RegExp(['^(\\d{2})', '(\\d{2})', '(\\d{4})\\s+(\\d{2}:\\d{2})$'].join(s));
             for (let i = 0; i < txtLines.length; i++) {
               const dm = txtLines[i].match(rx);
               if (dm) {
@@ -671,6 +697,7 @@ const rx = new RegExp(['^(\\d{2})', '(\\d{2})', '(\\d{4})\\s+(\\d{2}:\\d{2})$'].
             }
           } catch (e) {}
         }));
+
         const sortedDates = Object.keys(byDate).sort();
         if (!sortedDates.length) {
           mBox.innerHTML = '<p class="sub">Δεν υπάρχουν προγραμματισμένοι αγώνες από σήμερα (' + formatGR(startDay.toISOString().split('T')[0]) + ') έως την Κυριακή (' + formatGR(endSun.toISOString().split('T')[0]) + ').</p>';
@@ -687,6 +714,7 @@ const rx = new RegExp(['^(\\d{2})', '(\\d{2})', '(\\d{4})\\s+(\\d{2}:\\d{2})$'].
         whatsNextLoaded = true;
       } catch (err) {
         mBox.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Προσωρινό σφάλμα σύνδεσης με Salonicup.gr. Πάτα 🔄 Ανανέωση.</p>';
+        sBox.innerHTML = '';
       }
     }
   </script>
