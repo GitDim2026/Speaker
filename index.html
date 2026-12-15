@@ -92,21 +92,24 @@
       <div style="display:flex; gap:8px; align-items:center;"><span id="statusBadge" class="badge">● Online</span><button class="btn-sm" onclick="handleLogout()">Έξοδος</button></div>
     </header>
 
-    <nav>
-      <button id="tab-next" class="active" onclick="switchTab('next')">🔥 What's Next!!!</button>
-<button id="tab-stats" onclick="switchTab('stats')">📊 Διαγράμματα</button>
-      <button id="tab-cal" onclick="switchTab('cal')">📅 Ημερολόγιο</button>
-      <button id="tab-finance" onclick="switchTab('finance')">Ταμείο €</button>
-      <button id="tab-team" onclick="switchTab('team')">Υπόλοιποι</button>
-      <button id="tab-add" onclick="switchTab('add')">+ Καταγραφή</button>
+    <nav style="display:flex; overflow-x:auto; white-space:nowrap; gap:6px; -webkit-overflow-scrolling:touch;">
+      <button id="tab-next" class="active" style="flex:0 0 auto;" onclick="switchTab('next')">🔥 What's Next!!!</button>
+      <button id="tab-cal" style="flex:0 0 auto;" onclick="switchTab('cal')">📅 Ημερολόγιο</button>
+      <button id="tab-stats" style="flex:0 0 auto;" onclick="switchTab('stats')">📊 Διαγράμματα</button>
+      <button id="tab-add" style="flex:0 0 auto;" onclick="switchTab('add')">+ Καταγραφή</button>
+      <button id="tab-team" style="flex:0 0 auto;" onclick="switchTab('team')">Υπόλοιποι</button>
+      <button id="tab-finance" style="flex:0 0 auto;" onclick="switchTab('finance')">Ταμείο €</button>
     </nav>
-
     <main>
             <section id="view-next">
         <div class="card" style="border-color:#f59e0b;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <h2 style="color:#fbbf24; margin:0;">🔥 What's Next!!! (Έως Κυριακή)</h2>
-            <button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadWhatsNext(true)">🔄 Ανανέωση</button>
+            <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
+              <button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadWhatsNext(true)">🔄 Ανανέωση</button>
+              <button class="btn-sm" style="background:#7c3aed; color:#fff;" onclick="document.getElementById('refsFileInput').click()">🦓 Refs</button>
+              <input type="file" id="refsFileInput" accept="image/*" style="display:none;" onchange="handleRefsPhoto(this)">
+            </div>
           </div>
           <div id="nextMatchesBox"><p class="sub">⏳ Φόρτωση προγράμματος αγώνων από Salonicup.gr...</p></div>
         </div>
@@ -176,7 +179,10 @@
           </div>
           <textarea id="smartText" rows="3" oninput="parseSmartText()" placeholder="Στο SalonicApp πάτα Ctrl+A ➔ Ctrl+C, και πάτα πάνω το μπλε κουμπί 📋 Επικόλληση SalonicApp (ή Ctrl+V εδώ)!"></textarea>
           <div id="ocrResultsBox" class="hidden" style="margin-top:10px; background:#020617; padding:10px; border-radius:10px; border:1px solid #0284c7;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <strong style="font-size:12px; color:#38bdf8;">✅ Τίκαρε τα δικά σου παιχνίδια:</strong>
+            <button type="button" class="btn-sm" style="background:#334155; color:#f8fafc; padding:2px 8px;" onclick="document.getElementById('ocrMatchesList').innerHTML=''; document.getElementById('ocrResultsBox').classList.add('hidden'); document.getElementById('smartText').value='';">✖</button>
+          </div>
             <div id="ocrMatchesList"></div>
           </div>
           <button type="button" class="btn-sm" style="width:100%; margin-top:8px; padding:8px;" onclick="parseSmartText()">✨ Ανάλυση & Συμπλήρωση Φόρμας</button>
@@ -611,6 +617,62 @@
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download = `SALONICUP_2026_2027_${new Date().toISOString().split('T')[0]}.xlsx`; a.click();
     }
+	    let savedRefsMap = JSON.parse(localStorage.getItem('dimis_refs_map') || '{}');
+
+    function normTeamKey(str) {
+      return String(str || '').toLowerCase().replace(/[^a-zα-ωάέήίόύώ0-9]/g, '');
+    }
+
+    async function handleRefsPhoto(input) {
+      if (!input.files || !input.files[0]) return;
+      const mBox = document.getElementById('nextMatchesBox');
+      const prevHtml = mBox.innerHTML;
+      mBox.innerHTML = '<p class="sub" style="color:#c084fc; font-weight:700;">🦓 Ανάγνωση Ορισμών Διαιτητών από τη φωτογραφία... Περίμενε 3-5 δευτ...</p>';
+      try {
+        const res = await Tesseract.recognize(input.files[0], 'ell+eng');
+        const txt = res.data.text || '';
+        const lines = txt.split('\n').map(function(l) { return l.trim(); }).filter(Boolean);
+        let foundCount = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const tmMatch = line.match(/\b(\d{2}:\d{2})\b/);
+          if (tmMatch) {
+            const tm = tmMatch[1];
+            const parts = line.split(/[|│┃\[\]]+/).map(function(p) { return p.trim(); }).filter(Boolean);
+            let refName = '';
+            let matchStr = '';
+            if (parts.length >= 3) {
+              refName = parts[parts.length - 1].replace(/[^Α-Ωα-ωΆ-Ώά-ώA-Za-z\s\.]/g, '').trim();
+              matchStr = parts.slice(1, parts.length - 1).join(' ');
+            } else {
+              const words = line.replace(tm, '').trim().split(/\s+/);
+              if (words.length >= 2) {
+                refName = words[words.length - 1].replace(/[^Α-Ωα-ωΆ-Ώά-ώA-Za-z\.]/g, '');
+                matchStr = words.slice(0, words.length - 1).join(' ');
+              }
+            }
+            const teamsSplit = matchStr.split(/\s*[-–—]\s*/);
+            if (refName && refName.length >= 3 && teamsSplit.length >= 2) {
+              const k = tm + '_' + normTeamKey(teamsSplit[0]).slice(0, 5) + '_' + normTeamKey(teamsSplit[1]).slice(0, 5);
+              savedRefsMap[k] = refName;
+              foundCount++;
+            }
+          }
+        }
+        localStorage.setItem('dimis_refs_map', JSON.stringify(savedRefsMap));
+        input.value = '';
+        whatsNextLoaded = false;
+        await loadWhatsNext(true);
+        if (foundCount === 0) {
+          alert('Δεν αναγνωρίστηκαν καθαρά γραμμές διαιτητών. Δοκίμασε πιο κοντινό crop στον πίνακα!');
+        }
+      } catch (e) {
+        mBox.innerHTML = prevHtml;
+        alert('Σφάλμα ανάγνωσης εικόνας διαιτητών.');
+      }
+    }
+
     let whatsNextLoaded = false;
     async function loadWhatsNext(force = false) {
       if (whatsNextLoaded && !force) return;
@@ -734,7 +796,11 @@
               const scoreHtml = hasScore
                 ? '<span style="background:' + (st === 'Live' ? '#dc2626' : '#065f46') + '; color:#fff; padding:2px 7px; border-radius:6px; font-size:14px; font-weight:800;">' + (st === 'Live' ? '🔴 ' : '') + m.goals_team_a + '–' + m.goals_team_b + '</span>'
                 : '';
-              return '<div class="row-item" style="border-left:3px solid ' + lg.hex + '; display:grid; grid-template-columns: 1fr auto 62px 68px; align-items:center; gap:6px; padding:7px 10px; max-width:580px;"><span style="font-size:15px;"><b style="color:#fbbf24;">' + m._grTime + '</b> • <b>' + tA + '</b> – <b>' + tB + '</b></span><span>' + scoreHtml + '</span><span style="color:#cbd5e1; text-align:right; font-size:14px; font-weight:600;">' + fld + '</span><span class="pill-cat" style="background:rgba(255,255,255,0.09); color:' + lg.color + '; text-align:center; font-size:12px; font-weight:700; padding:3px 6px;">' + lg.name.split(' ')[0] + '</span></div>';
+				              const rawA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '';
+              const rawB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : '';
+              const refKey = m._grTime + '_' + normTeamKey(rawA).slice(0, 5) + '_' + normTeamKey(rawB).slice(0, 5);
+              const refBadge = savedRefsMap[refKey] ? '<span style="background:rgba(168,85,247,0.2); color:#e9d5ff; border:1px solid #a855f7; padding:1px 6px; border-radius:6px; font-size:12px; font-weight:700;">🦓 ' + savedRefsMap[refKey] + '</span>' : '';
+              return '<div class="row-item" style="border-left:3px solid ' + lg.hex + '; display:grid; grid-template-columns: 1fr auto 62px 68px; align-items:center; gap:6px; padding:7px 10px; max-width:620px;"><span style="font-size:15px;"><b style="color:#fbbf24;">' + m._grTime + '</b> • <b>' + tA + '</b> – <b>' + tB + '</b></span><span style="display:flex; gap:4px; align-items:center;">' + scoreHtml + refBadge + '</span><span style="color:#cbd5e1; text-align:right; font-size:14px; font-weight:600;">' + fld + '</span><span class="pill-cat" style="background:rgba(255,255,255,0.09); color:' + lg.color + '; text-align:center; font-size:12px; font-weight:700; padding:3px 6px;">' + lg.name.split(' ')[0] + '</span></div>';
             }).join('');
             const isToday = (iso === todayIso);
             const boxStyle = isToday
