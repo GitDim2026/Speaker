@@ -455,7 +455,6 @@
 
       const ymSet = new Set();
       const now = new Date();
-	     const todayIso = getAthensDateAndTime(now.toISOString()).date;
       ymSet.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
       allLogsCache.forEach(l => { if (l.match_date) ymSet.add(l.match_date.slice(0, 7)); });
       const sortedMonths = Array.from(ymSet).sort().reverse();
