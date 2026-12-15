@@ -643,7 +643,7 @@
 const tA = teamMap[m.team_a_id || m.team_a || m.home_team_id] || '';
 const tB = teamMap[m.team_b_id || m.team_b || m.away_team_id] || '';
               const tm = m.match_time ? String(m.match_time).slice(0, 5) : ((m.match_date && m.match_date.includes('T')) ? m.match_date.split('T')[1].slice(0, 5) : '');
-              const fld = m.field ? 'Γηπ. ' + m.field : (m.pitch ? 'Γηπ. ' + m.pitch : '');
+const fld = m.field || m.pitch || '';
               const sc = (m.score_a !== null && m.score_a !== undefined && m.score_b !== null && m.score_b !== undefined && m.match_status !== 'Scheduled') ? ' (' + m.score_a + '–' + m.score_b + ')' : '';
               return '<div class="row-item" style="border-left:3px solid ' + lg.hex + ';"><span><b style="color:#fbbf24;">' + tm + '</b> • ' + tA + ' – ' + tB + sc + (fld ? ' <span class="sub">(' + fld + ')</span>' : '') + '</span><span class="pill-cat" style="background:rgba(255,255,255,0.07); color:' + lg.color + ';">' + lg.name.split(' ')[0] + '</span></div>';
             }).join('');
@@ -661,7 +661,6 @@ const idA = m.team_a_id || m.team_a || m.home_team_id;
 const idB = m.team_b_id || m.team_b || m.away_team_id;
 const nA = teamMap[idA] || 'Ομάδα Α';
 const nB = teamMap[idB] || 'Ομάδα Β';
-            const nB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : 'Ομάδα Β';
             if (!teams[idA]) teams[idA] = { name: nA, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
             if (!teams[idB]) teams[idB] = { name: nB, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
             const sA = Number(m.score_a), sB = Number(m.score_b);
