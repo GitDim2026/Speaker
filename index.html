@@ -438,7 +438,7 @@
       allOthersCache.forEach(row => SPEAKERS.forEach(s => { spT[s.key]+=(row[s.key]||0); othSum+=(row[s.key]||0); }));
       const grand = myTot+othSum, pct = grand>0 ? ((myTot/grand)*100).toFixed(1) : 0;
       document.getElementById('stat-share').textContent = pct+'%';
-      document.getElementById('team-totals').innerHTML = `<div class="row-item" style="border:1px solid #10b981;"><strong style="color:#34d399;">ΔΗΜΗΤΡΗΣ (Εσύ)</strong><strong>${myTot} (${pct}%)</strong></div>` + SPEAKERS.map(s=>`<div class="row-item"><span>${s.label}</span><b>${spT[s.key]}</b></div>`).join('') + `<div class="row-item" style="border:1px solid #0284c7;"><strong style="color:#38bdf8;">ΓΕΝΙΚΟ ΣΥΝΟΛΟ</strong><strong>${grand}</strong></div>`;
+      document.getElementById('team-totals').innerHTML = `<div class="row-item" style="border:1px solid #10b981;"><strong style="color:#34d399;">ΔΗΜΗΤΡΗΣ (Εσύ)</strong><strong>${myTot} (${pct}%)</strong></div>` + SPEAKERS.map(s=>`<div class="row-item"><span>${s.label}</span><b>${spT[s.key]} (${grand>0?((spT[s.key]/grand)*100).toFixed(1):0}%)</b></div>`).join('') + `<div class="row-item" style="border:1px solid #0284c7;"><strong style="color:#38bdf8;">ΓΕΝΙΚΟ ΣΥΝΟΛΟ</strong><strong>${grand}</strong></div>`;
 
       renderChartsAndTables(myTot, spT, cats, fields, hoursCount); renderCalendar();
     }
@@ -456,7 +456,7 @@
       });
 
       document.getElementById('tbl-weekly').innerHTML = `<table class="mini-tbl"><tr><th>Εβδ.</th><th>Εσύ</th><th>Σύν.</th><th>%</th></tr>` + wLabels.map((l,i)=>`<tr><td>${l}</td><td style="color:#34d399;">${myW[i]}</td><td>${totW[i]}</td><td style="color:#fbbf24;">${wPcts[i]}%</td></tr>`).join('') + `</table>`;
-      document.getElementById('tbl-speakers').innerHTML = `<table class="mini-tbl"><tr><th>Speaker</th><th>Αγώνες</th></tr><tr><td style="color:#fb7185;font-weight:bold;">ΔΗΜΗΤΡΗΣ</td><td>${myTotal}</td></tr>` + SPEAKERS.map(s=>`<tr><td>${s.label}</td><td>${spTotals[s.key]}</td></tr>`).join('') + `</table>`;
+      document.getElementById('tbl-speakers').innerHTML = `<table class="mini-tbl"><tr><th>Speaker</th><th>Αγώνες</th></tr><tr><td style="color:#fb7185;font-weight:bold;">ΔΗΜΗΤΡΗΣ</td><td>${myTotal}</td></tr>` + SPEAKERS.map(s=>`<tr><td>${s.label}</td><td>${spTotals[s.key]} (${(myTotal+Object.values(spTotals).reduce((a,b)=>a+b,0))>0?((spTotals[s.key]/(myTotal+Object.values(spTotals).reduce((a,b)=>a+b,0)))*100).toFixed(1):0}%)</td></tr>`).join('') + `</table>`;
       document.getElementById('tbl-categories').innerHTML = `<table class="mini-tbl"><tr><th>Κατηγορία</th><th>Αγώνες</th></tr><tr><td style="color:#60a5fa;">Liga</td><td>${cats.liga}</td></tr><tr><td style="color:#34d399;">Master</td><td>${cats.master}</td></tr><tr><td style="color:#f87171;">SKG Trophy</td><td>${cats.trophy}</td></tr><tr><td style="color:#facc15;">Fantasy</td><td>${cats.fantasy}</td></tr><tr><td style="color:#c084fc;">Legends</td><td>${cats.legends}</td></tr></table>`;
       document.getElementById('tbl-fields').innerHTML = `<table class="mini-tbl"><tr><th>Γήπεδο</th><th>Αγώνες</th></tr><tr><td>Γήπεδο 3</td><td>${fields.f3}</td></tr><tr><td>Γήπεδο 4</td><td>${fields.f4}</td></tr><tr><td>Γήπεδο 5</td><td>${fields.f5}</td></tr></table>`;
       document.getElementById('tbl-hours').innerHTML = `<table class="mini-tbl"><tr><th>Ώρα</th><th>Αγώνες</th></tr>` + HOURS_LIST.map(h=>`<tr><td>${h}</td><td>${hoursCount[h]}</td></tr>`).join('') + `</table>`;
