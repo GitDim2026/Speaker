@@ -651,7 +651,7 @@ const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + 
         await Promise.all(leagues.map(async lg => {
         const res = await fetch(proxy('https:' + s + s + 'salonicup.gr' + s + lg.slug + s)).then(r => r.json());
             const lDoc = new DOMParser().parseFromString(res.contents, 'text/html');
-            const txtLines = lDoc.body.innerText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                   const txtLines = lDoc.body.innerText.split('\n').map(x => x.trim()).filter(Boolean);
                   const dm = txtLines[i].match(new RegExp('^(\\d{2})' + s + '(\\d{2})' + s + '(\\d{4})\\s+(\\d{2}:\\d{2})$'));
                 const mDate = new Date(+dm[3], +dm[2] - 1, +dm[1], 12, 0, 0);
                 if (mDate >= startDay && mDate <= endSun) {
