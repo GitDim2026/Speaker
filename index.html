@@ -641,6 +641,46 @@
         const endD = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysToSun);
         const endIso = endD.getFullYear() + '-' + String(endD.getMonth() + 1).padStart(2, '0') + '-' + String(endD.getDate()).padStart(2, '0');
 
+        let stHtml = '';
+        const rankMap = {};
+        leagues.forEach(function(lg) {
+          const teams = {};
+          if (Array.isArray(allM)) {
+            allM.filter(function(m) {
+              return m.league_id === lg.id && m.match_status === 'Played' && (!m.stage || m.stage === 'Regular Season');
+            }).forEach(function(m) {
+              const sA = Number(m.goals_team_a || 0);
+              const sB = Number(m.goals_team_b || 0);
+              const idA = m.team_a;
+              const idB = m.team_b;
+              const nA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : 'Ομάδα Α';
+              const nB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : 'Ομάδα Β';
+              if (!teams[idA]) teams[idA] = { id: idA, name: nA, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+              if (!teams[idB]) teams[idB] = { id: idB, name: nB, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+              teams[idA].p++; teams[idB].p++;
+              teams[idA].gf += sA; teams[idA].ga += sB;
+              teams[idB].gf += sB; teams[idB].ga += sA;
+              if (sA > sB) { teams[idA].w++; teams[idA].pts += 3; teams[idB].l++; }
+              else if (sB > sA) { teams[idB].w++; teams[idB].pts += 3; teams[idA].l++; }
+              else { teams[idA].d++; teams[idA].pts += 1; teams[idB].d++; teams[idB].pts += 1; }
+            });
+          }
+
+          const sortedT = Object.values(teams).sort(function(a, b) {
+            return (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf);
+          });
+          if (sortedT.length > 0) {
+            const rows = sortedT.map(function(t, idx) {
+              rankMap[t.id] = idx + 1;
+              const dg = t.gf - t.ga;
+              const dgStr = dg > 0 ? '+' + dg : String(dg);
+              return '<tr><td>' + (idx + 1) + '</td><td>' + t.name + '</td><td>' + t.p + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td><td>' + dgStr + '</td><td style="color:' + lg.color + ';">' + t.pts + '</td></tr>';
+            }).join('');
+            stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Α</th><th>Ν</th><th>Ι</th><th>Η</th><th>ΔΓ</th><th>ΒΑΘ</th></tr>' + rows + '</table></div>';
+          }
+        });
+        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν βαθμολογίες.</p>';
+
         const byDate = {};
         if (Array.isArray(allM)) {
           allM.forEach(function(m) {
@@ -665,53 +705,16 @@
               return String(a._grTime || '').localeCompare(String(b._grTime || ''));
             }).map(function(m) {
               const lg = lgMap[m.league_id] || { name: 'Liga', color: '#34d399', hex: '#10b981' };
-              const tA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '';
-              const tB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : '';
+              const rA = rankMap[m.team_a] ? ' <span style="color:#94a3b8; font-size:11px;">(' + rankMap[m.team_a] + 'η)</span>' : '';
+              const rB = rankMap[m.team_b] ? ' <span style="color:#94a3b8; font-size:11px;">(' + rankMap[m.team_b] + 'η)</span>' : '';
+              const tA = ((m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '') + rA;
+              const tB = ((m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : '') + rB;
               const fld = m.field || m.pitch || '';
               return '<div class="row-item" style="border-left:3px solid ' + lg.hex + ';"><span><b style="color:#fbbf24;">' + m._grTime + '</b> • ' + tA + ' – ' + tB + (fld ? ' <span class="sub">(' + fld + ')</span>' : '') + '</span><span class="pill-cat" style="background:rgba(255,255,255,0.07); color:' + lg.color + ';">' + lg.name.split(' ')[0] + '</span></div>';
             }).join('');
             return '<div style="margin-bottom:12px;"><strong style="color:#34d399; font-size:13px; display:block; margin-bottom:6px;">📅 ' + dayNames[dObj.getDay()] + ' ' + formatGR(iso) + '</strong>' + items + '</div>';
           }).join('');
         }
-
-        let stHtml = '';
-        leagues.forEach(function(lg) {
-          const teams = {};
-          if (Array.isArray(allM)) {
-            allM.filter(function(m) {
-              return m.league_id === lg.id && m.match_status === 'Played' && (!m.stage || m.stage === 'Regular Season');
-            }).forEach(function(m) {
-              const sA = Number(m.goals_team_a || 0);
-              const sB = Number(m.goals_team_b || 0);
-              const idA = m.team_a;
-              const idB = m.team_b;
-              const nA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : 'Ομάδα Α';
-              const nB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : 'Ομάδα Β';
-              if (!teams[idA]) teams[idA] = { name: nA, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
-              if (!teams[idB]) teams[idB] = { name: nB, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
-              teams[idA].p++; teams[idB].p++;
-              teams[idA].gf += sA; teams[idA].ga += sB;
-              teams[idB].gf += sB; teams[idB].ga += sA;
-              if (sA > sB) { teams[idA].w++; teams[idA].pts += 3; teams[idB].l++; }
-              else if (sB > sA) { teams[idB].w++; teams[idB].pts += 3; teams[idA].l++; }
-              else { teams[idA].d++; teams[idA].pts += 1; teams[idB].d++; teams[idB].pts += 1; }
-            });
-          }
-
-          const sortedT = Object.values(teams).sort(function(a, b) {
-            return (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf);
-          });
-          if (sortedT.length > 0) {
-            const rows = sortedT.map(function(t, idx) {
-              const dg = t.gf - t.ga;
-              const dgStr = dg > 0 ? '+' + dg : String(dg);
-              return '<tr><td>' + (idx + 1) + '</td><td>' + t.name + '</td><td>' + t.p + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td><td>' + dgStr + '</td><td style="color:' + lg.color + ';">' + t.pts + '</td></tr>';
-            }).join('');
-            stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Α</th><th>Ν</th><th>Ι</th><th>Η</th><th>ΔΓ</th><th>ΒΑΘ</th></tr>' + rows + '</table></div>';
-          }
-        });
-        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν βαθμολογίες.</p>';
-        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν βαθμολογίες.</p>';
         whatsNextLoaded = true;
       } catch (err) {
         mBox.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
