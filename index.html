@@ -677,6 +677,7 @@
           }
         }
         localStorage.setItem('dimis_refs_map', JSON.stringify(savedRefsMap));
+		     await syncWhatsNextCloud(true);
         input.value = '';
         whatsNextLoaded = false;
         await loadWhatsNext(true);
@@ -689,10 +690,27 @@
       }
     }
     let myNextMatches = JSON.parse(localStorage.getItem('dimis_my_next_matches') || '{}');
+    async function syncWhatsNextCloud(saveToCloud = false) {
+      try {
+        if (saveToCloud) {
+          await db.from('app_state').upsert({ id: 'whats_next', data: { matches: myNextMatches, refs: savedRefsMap } });
+        } else {
+          const { data } = await db.from('app_state').select('data').eq('id', 'whats_next').single();
+          if (data && data.data) {
+            myNextMatches = data.data.matches || {};
+            savedRefsMap = data.data.refs || {};
+            localStorage.setItem('dimis_my_next_matches', JSON.stringify(myNextMatches));
+            localStorage.setItem('dimis_refs_map', JSON.stringify(savedRefsMap));
+          }
+        }
+      } catch (e) {}
+    }
+
     function toggleMyNextMatch(matchId, cb) {
       if (cb.checked) myNextMatches[matchId] = true;
       else delete myNextMatches[matchId];
       localStorage.setItem('dimis_my_next_matches', JSON.stringify(myNextMatches));
+      syncWhatsNextCloud(true);
       const row = cb.closest('.row-item');
       const teamsSpan = row ? row.querySelector('.teams-lbl') : null;
       if (row) {
@@ -742,6 +760,8 @@
       }
 
       try {
+	       await syncWhatsNextCloud(false);
+
         const allM = await fetch(S_URL + 'matches?select=*,team_a_data:team_a(name),team_b_data:team_b(name)&order=match_date.desc&limit=1000', { headers: hdrs }).then(function(r) { return r.json(); });
 
         const now = new Date();
