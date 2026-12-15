@@ -648,25 +648,29 @@ const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + 
         endSun.setHours(23, 59, 59, 999);
 
         const byDate = {};
-        await Promise.all(leagues.map(async lg => {
-        const res = await fetch(proxy('https:' + s + s + 'salonicup.gr' + s + lg.slug + s)).then(r => r.json());
+        await Promise.all(leagues.map(async function(lg) {
+          try {
+            const url = 'https:' + s + s + 'salonicup.gr' + s + lg.slug + s;
+            const res = await fetch(proxy(url)).then(function(r) { return r.json(); });
             const lDoc = new DOMParser().parseFromString(res.contents, 'text/html');
-                   const txtLines = lDoc.body.innerText.split('\n').map(x => x.trim()).filter(Boolean);
-const dm = txtLines[i].match(new RegExp(['^(\\d{2})', '(\\d{2})', '(\\d{4})\\s+(\\d{2}:\\d{2})$'].join(s)));
+            const txtLines = lDoc.body.innerText.split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
+const rx = new RegExp(['^(\\d{2})', '(\\d{2})', '(\\d{4})\\s+(\\d{2}:\\d{2})$'].join(s));
+            for (let i = 0; i < txtLines.length; i++) {
+              const dm = txtLines[i].match(rx);
+              if (dm) {
                 const mDate = new Date(+dm[3], +dm[2] - 1, +dm[1], 12, 0, 0);
                 if (mDate >= startDay && mDate <= endSun) {
-          const iso = dm[3] + '-' + dm[2] + '-' + dm[1];
+                  const iso = dm[3] + '-' + dm[2] + '-' + dm[1];
                   const teamA = txtLines[i - 3] || txtLines[i - 2] || '';
                   const teamB = txtLines[i - 1] || '';
                   const field = (txtLines[i + 1] && txtLines[i + 1].includes('Γηπ')) ? txtLines[i + 1] : '';
                   if (!byDate[iso]) byDate[iso] = [];
-                  byDate[iso].push({ time: dm[4], teamA, teamB, field, lg });
+                  byDate[iso].push({ time: dm[4], teamA: teamA, teamB: teamB, field: field, lg: lg });
                 }
               }
             }
           } catch (e) {}
         }));
-
         const sortedDates = Object.keys(byDate).sort();
         if (!sortedDates.length) {
           mBox.innerHTML = '<p class="sub">Δεν υπάρχουν προγραμματισμένοι αγώνες από σήμερα (' + formatGR(startDay.toISOString().split('T')[0]) + ') έως την Κυριακή (' + formatGR(endSun.toISOString().split('T')[0]) + ').</p>';
