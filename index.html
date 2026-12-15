@@ -669,15 +669,15 @@ const dm = txtLines[i].match(new RegExp(['^(\\d{2})', '(\\d{2})', '(\\d{4})\\s+(
 
         const sortedDates = Object.keys(byDate).sort();
         if (!sortedDates.length) {
-          mBox.innerHTML = `<p class="sub">Δεν υπάρχουν προγραμματισμένοι αγώνες από σήμερα (${formatGR(startDay.toISOString().split('T')[0])}) έως την Κυριακή (${formatGR(endSun.toISOString().split('T')[0])}).</p>`;
+    mBox.innerHTML = `<p class="sub">Δεν υπάρχουν προγραμματισμένοι αγώνες από σήμερα (${formatGR(startDay.toISOString().split('T')[0])}) έως την Κυριακή (${formatGR(endSun.toISOString().split('T')[0])}).</p>`;
         } else {
           const dayNames = ['ΚΥΡΙΑΚΗ','ΔΕΥΤΕΡΑ','ΤΡΙΤΗ','ΤΕΤΑΡΤΗ','ΠΕΜΠΤΗ','ΠΑΡΑΣΚΕΥΗ','ΣΑΒΒΑΤΟ'];
           mBox.innerHTML = sortedDates.map(iso => {
             const dObj = new Date(iso);
             const items = byDate[iso].sort((a, b) => a.time.localeCompare(b.time)).map(m =>
-              `<div class="row-item" style="border-left:3px solid ${m.lg.hex};"><span><b style="color:#fbbf24;">${m.time}</b> • ${m.teamA} – ${m.teamB} ${m.field ? `<span class="sub">(${m.field})</span>` : ''}</span><span class="pill-cat" style="background:rgba(255,255,255,0.07); color:${m.lg.color};">${m.lg.name.split(' ')[0]}</span></div>`
+`<div class="row-item" style="border-left:3px solid ${m.lg.hex};"><span><b style="color:#fbbf24;">${m.time}</b> • ${m.teamA} – ${m.teamB} ${m.field ? `<span class="sub">(${m.field})</span>` : ''}</span><span class="pill-cat" style="background:rgba(255,255,255,0.07); color:${m.lg.color};">${m.lg.name.split(' ')[0]}</span></div>`
             ).join('');
-            return `<div style="margin-bottom:12px;"><strong style="color:#34d399; font-size:13px; display:block; margin-bottom:6px;">📅 ${dayNames[dObj.getDay()]} ${formatGR(iso)}</strong>${items}</div>`;
+return `<div style="margin-bottom:12px;"><strong style="color:#34d399; font-size:13px; display:block; margin-bottom:6px;">📅 ${dayNames[dObj.getDay()]} ${formatGR(iso)}</strong>${items}</div>`;
           }).join('');
         }
         whatsNextLoaded = true;
