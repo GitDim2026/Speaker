@@ -93,7 +93,8 @@
     </header>
 
     <nav>
-      <button id="tab-stats" class="active" onclick="switchTab('stats')">📊 Διαγράμματα</button>
+      <button id="tab-next" class="active" onclick="switchTab('next')">🔥 What's Next!!!</button>
+<button id="tab-stats" onclick="switchTab('stats')">📊 Διαγράμματα</button>
       <button id="tab-cal" onclick="switchTab('cal')">📅 Ημερολόγιο</button>
       <button id="tab-finance" onclick="switchTab('finance')">Ταμείο €</button>
       <button id="tab-team" onclick="switchTab('team')">Υπόλοιποι</button>
@@ -101,7 +102,22 @@
     </nav>
 
     <main>
-      <section id="view-stats">
+            <section id="view-next">
+        <div class="card" style="border-color:#f59e0b;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 style="color:#fbbf24; margin:0;">🔥 What's Next!!! (Έως Κυριακή)</h2>
+            <button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadWhatsNext(true)">🔄 Ανανέωση</button>
+          </div>
+          <div id="nextMatchesBox"><p class="sub">⏳ Φόρτωση προγράμματος αγώνων από Salonicup.gr...</p></div>
+        </div>
+
+        <div class="card">
+          <h2 style="color:#38bdf8;">🏆 Βαθμολογίες Πρωταθλημάτων</h2>
+          <div id="nextStandingsBox"><p class="sub">⏳ Φόρτωση βαθμολογιών από Salonicup.gr...</p></div>
+        </div>
+      </section>
+
+      <section id="view-stats" class="hidden">
     
         <div class="grid-2" style="margin-bottom:14px;">
           <div class="card" style="text-align:center; margin:0;"><span class="sub">ΣΥΝΟΛΟ ΑΓΩΝΩΝ</span><div id="stat-total-matches" class="big-num">0</div></div>
@@ -375,10 +391,12 @@
       const ext = parseFloat(document.getElementById('extraEur').value)||0;
       document.getElementById('totalEur').value = (sum===1 ? 20 : (sum===2 ? 35 : (sum>=3 ? 50+(sum-3)*15 : 0))) + ext;
     }
-    function switchTab(tab) {
-      ['stats','cal','finance','team','add'].forEach(t => { document.getElementById('view-'+t).classList.add('hidden'); document.getElementById('tab-'+t).classList.remove('active'); });
-      document.getElementById('view-'+tab).classList.remove('hidden'); document.getElementById('tab-'+tab).classList.add('active');
-      if (tab==='cal') renderCalendar();
+   function switchTab(tab) {
+  ['next','stats','cal','finance','team','add'].forEach(t => { document.getElementById('view-'+t).classList.add('hidden'); document.getElementById('tab-'+t).classList.remove('active'); });
+  document.getElementById('view-'+tab).classList.remove('hidden'); document.getElementById('tab-'+tab).classList.add('active');
+  if (tab==='cal') renderCalendar();
+  if (tab==='next') loadWhatsNext(false);
+}
     }
 
     async function saveAllFromMainForm() {
@@ -496,6 +514,7 @@
       document.getElementById('team-totals').innerHTML = `<div class="row-item" style="border:1px solid #10b981;"><strong style="color:#34d399;">ΔΗΜΗΤΡΗΣ (Εσύ)</strong><strong>${myTot} (${pct}%)</strong></div>` + SPEAKERS.map(s=>`<div class="row-item"><span>${s.label}</span><b>${spT[s.key]} (${grand>0?((spT[s.key]/grand)*100).toFixed(1):0}%)</b></div>`).join('') + `<div class="row-item" style="border:1px solid #0284c7;"><strong style="color:#38bdf8;">ΓΕΝΙΚΟ ΣΥΝΟΛΟ</strong><strong>${grand}</strong></div>`;
 
       renderChartsAndTables(myTot, spT, cats, fields, hoursCount); renderCalendar();
+	  loadWhatsNext(false);
     }
 
     function drawChart(id, cfg) { if (chartInstances[id]) chartInstances[id].destroy(); chartInstances[id] = new Chart(document.getElementById(id), cfg); }
@@ -578,6 +597,97 @@
       ws.columns.forEach(c=>c.width=12); ws.getColumn('BQ').width=45;
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download = `SALONICUP_2026_2027_${new Date().toISOString().split('T')[0]}.xlsx`; a.click();
+    }
+	    let whatsNextLoaded = false;
+    async function loadWhatsNext(force = false) {
+      if (whatsNextLoaded && !force) return;
+      const mBox = document.getElementById('nextMatchesBox');
+      const sBox = document.getElementById('nextStandingsBox');
+      mBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση αγώνων έως Κυριακή από Salonicup.gr...</p>';
+      sBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση βαθμολογιών...</p>';
+
+      const proxy = (u) => `https://allorigins.win{encodeURIComponent(u)}`;
+      const leagues = [
+        { name: 'Liga Salonicup', slug: 'liga-salonicup', color: '#60a5fa', hex: '#3b82f6' },
+        { name: 'Master League', slug: 'master-league', color: '#34d399', hex: '#10b981' },
+        { name: 'SKG Trophy', slug: 'skg-trophy', color: '#f87171', hex: '#ef4444' },
+        { name: 'Fantasy League', slug: 'fantasy-league', color: '#facc15', hex: '#eab308' },
+        { name: 'Legends League', slug: 'legends-league', color: '#c084fc', hex: '#a855f7' }
+      ];
+
+      try {
+        const homeRes = await fetch(proxy('https://salonicup.gr')).then(r => r.json());
+        const doc = new DOMParser().parseFromString(homeRes.contents, 'text/html');
+        let stHtml = '';
+        leagues.forEach(lg => {
+          const headings = Array.from(doc.querySelectorAll('h2, h3, h4, div, p')).filter(el => el.textContent.trim() === lg.name);
+          let tbl = null;
+          for (const h of headings) {
+            let p = h.parentElement;
+            for (let i = 0; i < 4 && p; i++) {
+              const found = p.querySelector('table');
+              if (found) { tbl = found; break; }
+              p = p.parentElement;
+            }
+            if (tbl) break;
+          }
+          if (tbl) {
+            const rows = Array.from(tbl.querySelectorAll('tr')).slice(1).map(tr => {
+              const tds = Array.from(tr.querySelectorAll('td, th')).map(td => td.textContent.trim().replace(/\s+/g, ' '));
+              return tds.length >= 4 ? `<tr><td>${tds[0]}</td><td>${tds[1]}</td><td>${tds[2]}</td><td style="color:${lg.color};">${tds[3]}</td></tr>` : '';
+            }).join('');
+            stHtml += `<div style="margin-bottom:14px;"><strong style="color:${lg.color}; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ${lg.hex}; padding-left:6px;">${lg.name}</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Αγ.</th><th>Βαθ.</th></tr>${rows}</table></div>`;
+          }
+        });
+        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν πίνακες βαθμολογίας. Πάτα Ανανέωση.</p>';
+
+        const now = new Date();
+        const startDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const daysToSun = (7 - startDay.getDay()) % 7;
+        const endSun = new Date(startDay);
+        endSun.setDate(startDay.getDate() + daysToSun);
+        endSun.setHours(23, 59, 59, 999);
+
+        const byDate = {};
+        await Promise.all(leagues.map(async lg => {
+          try {
+            const res = await fetch(proxy(`https://salonicup.gr{lg.slug}/`)).then(r => r.json());
+            const lDoc = new DOMParser().parseFromString(res.contents, 'text/html');
+            const txtLines = lDoc.body.innerText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            for (let i = 0; i < txtLines.length; i++) {
+              const dm = txtLines[i].match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}:\d{2})$/);
+              if (dm) {
+                const mDate = new Date(+dm[3], +dm[2] - 1, +dm[1], 12, 0, 0);
+                if (mDate >= startDay && mDate <= endSun) {
+                  const iso = `${dm[3]}-${dm[2]}-${dm[1]}`;
+                  const teamA = txtLines[i - 3] || txtLines[i - 2] || '';
+                  const teamB = txtLines[i - 1] || '';
+                  const field = (txtLines[i + 1] && txtLines[i + 1].includes('Γηπ')) ? txtLines[i + 1] : '';
+                  if (!byDate[iso]) byDate[iso] = [];
+                  byDate[iso].push({ time: dm[4], teamA, teamB, field, lg });
+                }
+              }
+            }
+          } catch (e) {}
+        }));
+
+        const sortedDates = Object.keys(byDate).sort();
+        if (!sortedDates.length) {
+          mBox.innerHTML = `<p class="sub">Δεν υπάρχουν προγραμματισμένοι αγώνες από σήμερα (${formatGR(startDay.toISOString().split('T')[0])}) έως την Κυριακή (${formatGR(endSun.toISOString().split('T')[0])}).</p>`;
+        } else {
+          const dayNames = ['ΚΥΡΙΑΚΗ','ΔΕΥΤΕΡΑ','ΤΡΙΤΗ','ΤΕΤΑΡΤΗ','ΠΕΜΠΤΗ','ΠΑΡΑΣΚΕΥΗ','ΣΑΒΒΑΤΟ'];
+          mBox.innerHTML = sortedDates.map(iso => {
+            const dObj = new Date(iso);
+            const items = byDate[iso].sort((a, b) => a.time.localeCompare(b.time)).map(m =>
+              `<div class="row-item" style="border-left:3px solid ${m.lg.hex};"><span><b style="color:#fbbf24;">${m.time}</b> • ${m.teamA} – ${m.teamB} ${m.field ? `<span class="sub">(${m.field})</span>` : ''}</span><span class="pill-cat" style="background:rgba(255,255,255,0.07); color:${m.lg.color};">${m.lg.name.split(' ')[0]}</span></div>`
+            ).join('');
+            return `<div style="margin-bottom:12px;"><strong style="color:#34d399; font-size:13px; display:block; margin-bottom:6px;">📅 ${dayNames[dObj.getDay()]} ${formatGR(iso)}</strong>${items}</div>`;
+          }).join('');
+        }
+        whatsNextLoaded = true;
+      } catch (err) {
+        mBox.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Προσωρινό σφάλμα σύνδεσης με Salonicup.gr. Πάτα 🔄 Ανανέωση.</p>';
+      }
     }
   </script>
 </body>
