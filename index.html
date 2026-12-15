@@ -92,13 +92,27 @@
       <div style="display:flex; gap:8px; align-items:center;"><span id="statusBadge" class="badge">● Online</span><button class="btn-sm" onclick="handleLogout()">Έξοδος</button></div>
     </header>
 
-    <nav style="display:flex; overflow-x:auto; white-space:nowrap; gap:8px; padding:6px 4px; -webkit-overflow-scrolling:touch; scrollbar-width:none;">
-      <button id="tab-next" class="active" style="flex:0 0 auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('next')">🔥 What's Next!!!</button>
-      <button id="tab-cal" style="flex:0 0 auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('cal')">📅 Ημερολόγιο</button>
-      <button id="tab-stats" style="flex:0 0 auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('stats')">📊 Διαγράμματα</button>
-      <button id="tab-add" style="flex:0 0 auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('add')">+ Καταγραφή</button>
-      <button id="tab-team" style="flex:0 0 auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('team')">Υπόλοιποι</button>
-      <button id="tab-finance" style="flex:0 0 auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('finance')">Ταμείο €</button>
+    <style>
+      .tabs-carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 6px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .tabs-carousel::-webkit-scrollbar { display: none; }
+      .tabs-page { flex: 0 0 100%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; }
+      .tabs-page button { width: 100%; padding: 13px 16px; font-size: 16px; font-weight: 700; border-radius: 10px; text-align: left; }
+      @media (min-width: 768px) {
+        .tabs-page { flex: 0 0 auto; flex-direction: row; }
+        .tabs-page button { width: auto; padding: 10px 18px; font-size: 14px; }
+      }
+    </style>
+    <nav class="tabs-carousel">
+      <div class="tabs-page">
+        <button id="tab-next" class="active" onclick="switchTab('next')">🔥 What's Next!!!</button>
+        <button id="tab-cal" onclick="switchTab('cal')">📅 Ημερολόγιο</button>
+        <button id="tab-stats" onclick="switchTab('stats')">📊 Διαγράμματα</button>
+        <button id="tab-add" onclick="switchTab('add')">+ Καταγραφή</button>
+      </div>
+      <div class="tabs-page">
+        <button id="tab-team" onclick="switchTab('team')">👥 Υπόλοιποι</button>
+        <button id="tab-finance" onclick="switchTab('finance')">💰 Ταμείο €</button>
+      </div>
     </nav>
     <main>
       <section id="view-next">
