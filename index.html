@@ -132,7 +132,7 @@
 	 </section>
 
       <section id="view-cal" class="hidden">
-<button type="button" class="btn-sm" style="background:#334155; color:#f8fafc; padding:3px 9px;" onclick="document.getElementById('calDetailBox').classList.add('hidden');">✖</button>
+<div class="card hidden" id="calDetailBox" style="position:sticky; top:105px; z-index:50; border-color:#10b981; margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <h3 id="calDetailTitle" style="margin:0;">Επίλεξε μια ημερομηνία στο ημερολόγιο</h3>
             <button type="button" class="btn-sm" style="background:#334155; color:#f8fafc; padding:3px 9px;" onclick="document.getElementById('calDetailTitle').textContent='Επίλεξε μια ημερομηνία στο ημερολόγιο'; document.getElementById('calDetailContent').innerHTML='<span class=\'sub\'>Πάτα πάνω σε οποιαδήποτε μέρα για να δεις ή να προσθέσεις σημειώσεις.</span>';">✖</button>
