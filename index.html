@@ -619,20 +619,29 @@
       const lgMap = {};
       leagues.forEach(function(l) { lgMap[l.id] = l; });
       try {
-	        try {
         const allM = await fetch(S_URL + 'matches?select=*', { headers: hdrs }).then(function(r) { return r.json(); });
         const teamMap = {};
         try {
           const allT = await fetch(S_URL + 'teams?select=*', { headers: hdrs }).then(function(r) { return r.json(); });
           if (Array.isArray(allT)) allT.forEach(function(t) { teamMap[t.id] = t.name || t.team_name || ''; });
         } catch (eT) {}
-URL + 'teams?select=*', { headers: hdrs }).then(function(r) { return r.json(); })
-        ]);
-        const teamMap = {};
-        if (Array.isArray(allT)) {
-          allT.forEach(function(t) { teamMap[t.id] = t.name || t.team_name || ''; });
-        }
 
+        const now = new Date();
+        const startIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        const daysToSun = (7 - now.getDay()) % 7 || 7;
+        const endD = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysToSun);
+        const endIso = endD.getFullYear() + '-' + String(endD.getMonth() + 1).padStart(2, '0') + '-' + String(endD.getDate()).padStart(2, '0');
+
+        const byDate = {};
+        if (Array.isArray(allM)) {
+          allM.forEach(function(m) {
+            const dStr = (m.match_date || '').slice(0, 10);
+            if (dStr >= startIso && dStr <= endIso) {
+              if (!byDate[dStr]) byDate[dStr] = [];
+              byDate[dStr].push(m);
+            }
+          });
+        }
         const dayNames = ['ΚΥΡΙΑΚΗ','ΔΕΥΤΕΡΑ','ΤΡΙΤΗ','ΤΕΤΑΡΤΗ','ΠΕΜΠΤΗ','ΠΑΡΑΣΚΕΥΗ','ΣΑΒΒΑΤΟ'];
         const sortedD = Object.keys(byDate).sort();
         if (!sortedD.length) {
