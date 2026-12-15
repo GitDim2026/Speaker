@@ -608,7 +608,7 @@
       const dayNames = ['ΚΥΡΙΑΚΗ','ΔΕΥΤΕΡΑ','ΤΡΙΤΗ','ΤΕΤΑΡΤΗ','ΠΕΜΠΤΗ','ΠΑΡΑΣΚΕΥΗ','ΣΑΒΒΑΤΟ'];
       const now = new Date();
       const startDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const daysToSun = (7 - startDay.getDay()) % 7;
+      const daysToSun = 6;
 
       const datesList = [];
       for (let i = 0; i <= daysToSun; i++) {
@@ -647,21 +647,27 @@
         }
         mBox.innerHTML = matchesHtml || '<p class="sub">Δεν βρέθηκαν αγώνες έως Κυριακή. Πάτα 🔄 Ανανέωση.</p>';
 
-        const stHtmlRaw = await fetch(s + 'api' + s + 'salonicup?page=standings').then(function(r) { return r.text(); });
-        const stDoc = new DOMParser().parseFromString(stHtmlRaw, 'text/html');
-        const tables = Array.from(stDoc.querySelectorAll('table'));
-        if (tables.length > 0) {
-          sBox.innerHTML = tables.map(function(tbl) {
-            const rows = Array.from(tbl.querySelectorAll('tr')).map(function(tr, rIdx) {
-              const cells = Array.from(tr.querySelectorAll('th, td')).map(function(c) { return c.textContent.trim(); });
-              const tag = rIdx === 0 ? 'th' : 'td';
-              return '<tr>' + cells.slice(0, 4).map(function(v) { return '<' + tag + '>' + v + '</' + tag + '>'; }).join('') + '</tr>';
+        const leagues = [
+          { name: 'Liga Salonicup', id: 'a5c4c04a-0dc2-4950-9324-cd8501e3d3d9', color: '#60a5fa', hex: '#3b82f6' },
+          { name: 'Master League', id: 'c17fb933-4c7b-4fb5-a08f-8e8f6042d4e6', color: '#34d399', hex: '#10b981' },
+          { name: 'SKG Trophy', id: '36da60a4-1b96-41fa-a970-1c13d60abba7', color: '#f87171', hex: '#ef4444' },
+          { name: 'Fantasy League', id: '5efda493-1b8a-4f27-974f-12d5f217b875', color: '#facc15', hex: '#eab308' },
+          { name: 'Legends League', id: '8a7f226c-47d1-4981-8395-88285536bca7', color: '#c084fc', hex: '#a855f7' }
+        ];
+        let stHtml = '';
+        for (const lg of leagues) {
+          const stRaw = await fetch(s + 'api' + s + 'salonicup?league=' + lg.id).then(function(r) { return r.text(); });
+          const stDoc = new DOMParser().parseFromString(stRaw, 'text/html');
+          const tbl = stDoc.querySelector('table');
+          if (tbl) {
+            const rows = Array.from(tbl.querySelectorAll('tr')).slice(1).map(function(tr) {
+              const tds = Array.from(tr.querySelectorAll('td')).map(function(td) { return td.textContent.trim(); });
+              return tds.length >= 7 ? '<tr><td>' + tds[0] + '</td><td>' + tds[1] + '</td><td>' + tds[2] + '</td><td>' + tds[5] + '</td><td style="color:' + lg.color + ';">' + tds[6] + '</td></tr>' : '';
             }).join('');
-            return '<div style="margin-bottom:14px;"><table class="mini-tbl">' + rows + '</table></div>';
-          }).join('');
-        } else {
-          sBox.innerHTML = '<p class="sub">Άνοιξε τη <a href="https:' + s + s + 'salonicup.vercel.app' + s + 'standings" target="_blank" style="color:#38bdf8;">Βαθμολογία SalonicApp</a>.</p>';
+            stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Αγ.</th><th>ΔΓ</th><th>Βαθ.</th></tr>' + rows + '</table></div>';
+          }
         }
+        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν πίνακες βαθμολογίας.</p>';
         whatsNextLoaded = true;
       } catch (err) {
         mBox.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
