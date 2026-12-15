@@ -679,15 +679,12 @@
           const teams = {};
           if (Array.isArray(allM)) {
             allM.filter(function(m) {
-              if (m.league_id !== lg.id) return false;
-              const sA = m.team_a_score !== undefined ? m.team_a_score : (m.score_a !== undefined ? m.score_a : m.goals_a);
-              const sB = m.team_b_score !== undefined ? m.team_b_score : (m.score_b !== undefined ? m.score_b : m.goals_b);
-              return sA !== null && sA !== undefined && sB !== null && sB !== undefined && String(m.match_status || '').toLowerCase() !== 'scheduled' && String(m.match_status || '').toLowerCase() !== 'live';
+              return m.league_id === lg.id && m.match_status === 'Played' && (!m.stage || m.stage === 'Regular Season');
             }).forEach(function(m) {
-              const sA = Number(m.team_a_score !== undefined ? m.team_a_score : (m.score_a !== undefined ? m.score_a : m.goals_a));
-              const sB = Number(m.team_b_score !== undefined ? m.team_b_score : (m.score_b !== undefined ? m.score_b : m.goals_b));
-              const idA = m.team_a || m.team_a_id;
-              const idB = m.team_b || m.team_b_id;
+              const sA = Number(m.goals_team_a || 0);
+              const sB = Number(m.goals_team_b || 0);
+              const idA = m.team_a;
+              const idB = m.team_b;
               const nA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : 'Ομάδα Α';
               const nB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : 'Ομάδα Β';
               if (!teams[idA]) teams[idA] = { name: nA, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
@@ -713,6 +710,7 @@
             stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Α</th><th>Ν</th><th>Ι</th><th>Η</th><th>ΔΓ</th><th>ΒΑΘ</th></tr>' + rows + '</table></div>';
           }
         });
+        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν βαθμολογίες.</p>';
         sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν βαθμολογίες.</p>';
         whatsNextLoaded = true;
       } catch (err) {
