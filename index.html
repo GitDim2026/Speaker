@@ -597,7 +597,13 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download = `SALONICUP_2026_2027_${new Date().toISOString().split('T')[0]}.xlsx`; a.click();
     }
     let whatsNextLoaded = false;
-    async function loadWhatsNext(force = false) {
+        function extractNextData(html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const rawScripts = Array.from(doc.querySelectorAll('script')).map(function(sc) { return sc.textContent; }).join('\n');
+      const clean = rawScripts.replace(/\\"/g, '"').replace(/\\n/g, '\n');
+      return doc.body.innerText + '\n' + clean;
+    }
+	async function loadWhatsNext(force = false) {
       if (whatsNextLoaded && !force) return;
       const mBox = document.getElementById('nextMatchesBox');
       const sBox = document.getElementById('nextStandingsBox');
@@ -622,22 +628,22 @@
         let matchesHtml = '';
         for (const dt of datesList) {
           const html = await fetch(s + 'api' + s + 'salonicup?date=' + dt.iso).then(function(r) { return r.text(); });
-          const doc = new DOMParser().parseFromString(html, 'text/html');
-          const lines = doc.body.innerText.split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
-          let curCat = 'Liga', dayItems = [];
-          for (let i = 0; i < lines.length; i++) {
-            const low = lines[i].toLowerCase();
-            if (low.includes('liga salonicup')) { curCat = 'Liga'; continue; }
-            if (low.includes('master league')) { curCat = 'Master'; continue; }
-            if (low.includes('skg trophy')) { curCat = 'Trophy'; continue; }
-            if (low.includes('fantasy league')) { curCat = 'Fantasy'; continue; }
-            if (low.includes('legends league')) { curCat = 'Legends'; continue; }
-            if (/^\d{2}:\d{2}$/.test(lines[i]) || /^\d{1,2}\s*[-–]\s*\d{1,2}$/.test(lines[i])) {
-              const tA = lines[i - 1] || '';
-              const tB = lines[i + 1] || '';
-              const fld = (lines[i + 2] && lines[i + 2].includes('Γηπ')) ? lines[i + 2] : '';
-              if (tA && tB && !tA.includes('/')) {
-                dayItems.push('<div class="row-item"><span><b style="color:#fbbf24;">' + lines[i] + '</b> • ' + tA + ' – ' + tB + (fld ? ' <span class="sub">(' + fld + ')</span>' : '') + '</span><span class="pill-cat" style="background:rgba(16,185,129,0.15); color:#34d399;">' + curCat + '</span></div>');
+          const fullTxt = extractNextData(html);
+          let dayItems = [];
+          const mRegex = /"home_team"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"[^}]*\}[\s\S]*?"away_team"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"[^}]*\}[\s\S]*?"match_time"\s*:\s*"([^"]+)"/g;
+          let matchObj;
+          while ((matchObj = mRegex.exec(fullTxt)) !== null) {
+            dayItems.push('<div class="row-item"><span><b style="color:#fbbf24;">' + matchObj[3].slice(0,5) + '</b> • ' + matchObj[1] + ' – ' + matchObj[2] + '</span></div>');
+          }
+          if (dayItems.length === 0) {
+            const lines = fullTxt.split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
+            for (let i = 0; i < lines.length; i++) {
+              if (/^\d{2}:\d{2}$/.test(lines[i])) {
+                const tA = (lines[i - 1] || '').replace(/["{},]/g, '');
+                const tB = (lines[i + 1] || '').replace(/["{},]/g, '');
+                if (tA.length > 1 && tB.length > 1 && !tA.includes('/')) {
+                  dayItems.push('<div class="row-item"><span><b style="color:#fbbf24;">' + lines[i] + '</b> • ' + tA + ' – ' + tB + '</span></div>');
+                }
               }
             }
           }
@@ -657,6 +663,7 @@
         let stHtml = '';
         for (const lg of leagues) {
           const stRaw = await fetch(s + 'api' + s + 'salonicup?league=' + lg.id).then(function(r) { return r.text(); });
+          const stTxt = extractNextData(stRaw);
           const stDoc = new DOMParser().parseFromString(stRaw, 'text/html');
           const tbl = stDoc.querySelector('table');
           if (tbl) {
@@ -665,9 +672,16 @@
               return tds.length >= 7 ? '<tr><td>' + tds[0] + '</td><td>' + tds[1] + '</td><td>' + tds[2] + '</td><td>' + tds[5] + '</td><td style="color:' + lg.color + ';">' + tds[6] + '</td></tr>' : '';
             }).join('');
             stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Αγ.</th><th>ΔΓ</th><th>Βαθ.</th></tr>' + rows + '</table></div>';
+          } else {
+            const teamRx = /"team_name"\s*:\s*"([^"]+)"[\s\S]*?"played"\s*:\s*(\d+)[\s\S]*?"points"\s*:\s*(\d+)/g;
+            let tM, idxR = 1, rList = '';
+            while ((tM = teamRx.exec(stTxt)) !== null) {
+              rList += '<tr><td>' + (idxR++) + '</td><td>' + tM[1] + '</td><td>' + tM[2] + '</td><td style="color:' + lg.color + ';">' + tM[3] + '</td></tr>';
+            }
+            if (rList) {
+              stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Αγ.</th><th>Βαθ.</th></tr>' + rList + '</table></div>';
+            }
           }
-        }
-        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν πίνακες βαθμολογίας.</p>';
         whatsNextLoaded = true;
       } catch (err) {
         mBox.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
