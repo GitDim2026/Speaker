@@ -132,7 +132,7 @@
 	 </section>
 
       <section id="view-cal" class="hidden">
-        <div class="card" id="calDetailBox" style="position:sticky; top:105px; z-index:9; border-color:#10b981;">
+<button type="button" class="btn-sm" style="background:#334155; color:#f8fafc; padding:3px 9px;" onclick="document.getElementById('calDetailBox').classList.add('hidden');">✖</button>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <h3 id="calDetailTitle" style="margin:0;">Επίλεξε μια ημερομηνία στο ημερολόγιο</h3>
             <button type="button" class="btn-sm" style="background:#334155; color:#f8fafc; padding:3px 9px;" onclick="document.getElementById('calDetailTitle').textContent='Επίλεξε μια ημερομηνία στο ημερολόγιο'; document.getElementById('calDetailContent').innerHTML='<span class=\'sub\'>Πάτα πάνω σε οποιαδήποτε μέρα για να δεις ή να προσθέσεις σημειώσεις.</span>';">✖</button>
@@ -493,6 +493,7 @@
       });
     }
     function showDayDetails(ds, dl) {
+	   document.getElementById('calDetailBox').classList.remove('hidden');
       document.getElementById('calDetailTitle').textContent = `📅 Ημερομηνία: ${formatGR(ds)}`;
       const box = document.getElementById('calDetailContent');
       if (!dl.length) { box.innerHTML = `<p class="sub" style="margin-bottom:8px;">Κανένας αγώνας.</p><button class="btn-edit" onclick="addNoteOnlyDay('${ds}')">+ Προσθήκη Σημείωσης</button>`; return; }
