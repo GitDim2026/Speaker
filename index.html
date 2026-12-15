@@ -596,35 +596,14 @@
       const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download = `SALONICUP_2026_2027_${new Date().toISOString().split('T')[0]}.xlsx`; a.click();
     }
-	    let whatsNextLoaded = false;
-    async function loadWhatsNext(force = false) {
-      if (whatsNextLoaded && !force) return;
-      const mBox = document.getElementById('nextMatchesBox');
-      const sBox = document.getElementById('nextStandingsBox');
-      mBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση αγώνων έως Κυριακή από Salonicup.gr...</p>';
-      sBox.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση βαθμολογιών...</p>';
-
-      var s = String.fromCharCode(47);
-const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + encodeURIComponent(u);
     let whatsNextLoaded = false;
     async function fetchHtmlViaProxy(targetUrl) {
       var s = String.fromCharCode(47);
-      const proxies = [
-        'https:' + s + s + 'corsproxy.io' + s + '?' + encodeURIComponent(targetUrl),
-        'https:' + s + s + 'codetabs.com' + s + 'v1' + s + 'proxy?quest=' + encodeURIComponent(targetUrl)
-      ];
-      for (const pUrl of proxies) {
-        try {
-          const res = await fetch(pUrl);
-          if (res.ok) {
-            const txt = await res.text();
-            if (txt && txt.length > 500) return txt;
-          }
-        } catch (e) {}
-      }
-      throw new Error('Proxy failed');
+      const pathOnly = targetUrl.replace('https:' + s + s + 'salonicup.gr' + s, '');
+      const res = await fetch(s + 'api' + s + 'salonicup?path=' + encodeURIComponent(pathOnly));
+      if (!res.ok) throw new Error('Server fetch failed');
+      return await res.text();
     }
-
     async function loadWhatsNext(force = false) {
       if (whatsNextLoaded && !force) return;
       const mBox = document.getElementById('nextMatchesBox');
@@ -717,6 +696,7 @@ const proxy = (u) => 'https:' + s + s + 'api.allorigins.win' + s + 'get?url=' + 
         sBox.innerHTML = '';
       }
     }
+  }
   </script>
 </body>
 </html>
