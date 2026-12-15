@@ -345,7 +345,20 @@
     function parseSalonicAppCopyPaste(text) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
       parsedSalonicAppMatches = []; let cat = 'liga';
-      const ign = ['ΤΕΛ','LIVE','ΗΜΙΧ','ΑΓΩΝΕΣ','ΒΑΘΜΟΛΟΓΙΑ','ΝΕΑ','ΕΙΣΟΔΟΣ','LIVESCORE','SALONICAPP','ΣΗΜΕΡΑ'];
+     let officialTeamNames = [];
+    function cleanTeamName(raw) {
+      let s = String(raw || '').replace(/^[^A-Za-zΑ-Ωα-ωΆ-Ώά-ώ0-9]+|[^A-Za-zΑ-Ωα-ωΆ-Ώά-ώ0-9]+$/g, '').trim();
+      s = s.replace(/^[a-zα-ωά-ώA-ZΑ-Ω]{1,2}\.\s*/g, '').replace(/^[φΦoO0@©®™•·\.\-_]+\s+/g, '').trim();
+      if (officialTeamNames.length > 0 && s.length >= 3) {
+        const low = s.toLowerCase();
+        const exact = officialTeamNames.find(t => t.toLowerCase() === low);
+        if (exact) return exact;
+        const partial = officialTeamNames.find(t => low.includes(t.toLowerCase()) || (t.toLowerCase().includes(low) && low.length >= 5));
+        if (partial) return partial;
+      }
+      return s;
+    }     
+	  const ign = ['ΤΕΛ','LIVE','ΗΜΙΧ','ΑΓΩΝΕΣ','ΒΑΘΜΟΛΟΓΙΑ','ΝΕΑ','ΕΙΣΟΔΟΣ','LIVESCORE','SALONICAPP','ΣΗΜΕΡΑ'];
       for (let i = 0; i < lines.length; i++) {
         const low = lines[i].toLowerCase();
         if (low.includes('liga salonicup') || low==='liga') { cat='liga'; continue; }
@@ -364,7 +377,7 @@
             const fm = lines[i+j].match(/Γηπ[^\d]*([345])/i); if (fm) fn=parseInt(fm[1]);
             const hm = lines[i+j].match(/(\d{2}:\d{2})/); if (hm) hr=hm[1];
           }
-          parsedSalonicAppMatches.push({ text: `${sl[1].trim()} – ${sl[4].trim()}: ${sl[2]}–${sl[3]}`, cat, field: fn, hour: hr });
+   parsedSalonicAppMatches.push({ text: `${cleanTeamName(sl[1])} – ${cleanTeamName(sl[4])}: ${sl[2]}-${sl[3]}`, cat, field: fn, hour: hr });
         } else if ((so || tm) && i>0) {
           let tA='', tB='', fn=null, hr = tm ? tm[1] : null;
           for (let k=i-1; k>=Math.max(0,i-3); k--) { const c=lines[k]; if (!ign.includes(c.toUpperCase()) && !c.includes('Γηπ') && !c.includes('Παρακολούθηση') && !c.match(/^\d{2}:\d{2}$/)) { tA=c; break; } }
@@ -375,7 +388,7 @@
           }
           if (tA && tB && !tA.includes('/')) {
             const suffix = so ? `${so[1]}–${so[2]}` : `(${hr})`;
-            parsedSalonicAppMatches.push({ text: `${tA} – ${tB}: ${suffix}`, cat, field: fn, hour: hr });
+     parsedSalonicAppMatches.push({ text: `${cleanTeamName(tA)} – ${cleanTeamName(tB)}${suffix}`, cat, field: fn, hour: hr });
           }
         }
       }
