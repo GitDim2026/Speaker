@@ -618,26 +618,16 @@
       ];
       const lgMap = {};
       leagues.forEach(function(l) { lgMap[l.id] = l; });
-
       try {
         const leagueIds = leagues.map(function(l) { return l.id; }).join(',');
-        const q = 'matches?select=*,team_a_data:team_a(name),team_b_data:team_b(name)&league_id=in.(' + leagueIds + ')&order=match_date.asc';
-        const allM = await fetch(S_URL + q, { headers: hdrs }).then(function(r) { return r.json(); });
-
-        const now = new Date();
-        const startIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-        const daysToSun = (7 - now.getDay()) % 7 || 7;
-        const endD = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysToSun);
-        const endIso = endD.getFullYear() + '-' + String(endD.getMonth() + 1).padStart(2, '0') + '-' + String(endD.getDate()).padStart(2, '0');
-
-        const byDate = {};
-        allM.forEach(function(m) {
-          const dStr = (m.match_date || '').slice(0, 10);
-          if (dStr >= startIso && dStr <= endIso) {
-            if (!byDate[dStr]) byDate[dStr] = [];
-            byDate[dStr].push(m);
-          }
-        });
+        const [allM, allT] = await Promise.all([
+          fetch(S_URL + 'matches?select=*&league_id=in.(' + leagueIds + ')&order=match_date.asc', { headers: hdrs }).then(function(r) { return r.json(); }),
+          fetch(S_URL + 'teams?select=*', { headers: hdrs }).then(function(r) { return r.json(); })
+        ]);
+        const teamMap = {};
+        if (Array.isArray(allT)) {
+          allT.forEach(function(t) { teamMap[t.id] = t.name || t.team_name || ''; });
+        }
 
         const dayNames = ['ΚΥΡΙΑΚΗ','ΔΕΥΤΕΡΑ','ΤΡΙΤΗ','ΤΕΤΑΡΤΗ','ΠΕΜΠΤΗ','ΠΑΡΑΣΚΕΥΗ','ΣΑΒΒΑΤΟ'];
         const sortedD = Object.keys(byDate).sort();
@@ -650,8 +640,8 @@
               return String(a.match_time || a.match_date || '').localeCompare(String(b.match_time || b.match_date || ''));
             }).map(function(m) {
               const lg = lgMap[m.league_id] || { name: 'Liga', color: '#34d399', hex: '#10b981' };
-              const tA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '';
-              const tB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : '';
+const tA = teamMap[m.team_a_id || m.team_a || m.home_team_id] || '';
+const tB = teamMap[m.team_b_id || m.team_b || m.away_team_id] || '';
               const tm = m.match_time ? String(m.match_time).slice(0, 5) : ((m.match_date && m.match_date.includes('T')) ? m.match_date.split('T')[1].slice(0, 5) : '');
               const fld = m.field ? 'Γηπ. ' + m.field : (m.pitch ? 'Γηπ. ' + m.pitch : '');
               const sc = (m.score_a !== null && m.score_a !== undefined && m.score_b !== null && m.score_b !== undefined && m.match_status !== 'Scheduled') ? ' (' + m.score_a + '–' + m.score_b + ')' : '';
@@ -667,8 +657,10 @@
           allM.filter(function(m) {
             return m.league_id === lg.id && m.score_a !== null && m.score_a !== undefined && m.score_b !== null && m.score_b !== undefined && (m.match_status === 'Finished' || m.match_status === 'Completed' || m.is_finished === true || m.status === 'finished');
           }).forEach(function(m) {
-            const idA = m.team_a, idB = m.team_b;
-            const nA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : 'Ομάδα Α';
+const idA = m.team_a_id || m.team_a || m.home_team_id;
+const idB = m.team_b_id || m.team_b || m.away_team_id;
+const nA = teamMap[idA] || 'Ομάδα Α';
+const nB = teamMap[idB] || 'Ομάδα Β';
             const nB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : 'Ομάδα Β';
             if (!teams[idA]) teams[idA] = { name: nA, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
             if (!teams[idB]) teams[idB] = { name: nB, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
