@@ -661,22 +661,35 @@
         }
 
         let stHtml = '';
-        leagues.forEach(function(lg) {
+        const allLeagues = await fetch(S_URL + 'leagues?select=*', { headers: hdrs }).then(function(r) { return r.json(); }).catch(function() { return []; });
+        const activeLeagues = (Array.isArray(allLeagues) && allLeagues.length > 0) ? allLeagues : leagues;
+
+        activeLeagues.forEach(function(lg) {
+          const lgName = lg.name || lg.title || 'Πρωτάθλημα';
+          if (lgName.toLowerCase().includes('summer')) return;
+          const lgColor = (lgMap[lg.id] && lgMap[lg.id].color) ? lgMap[lg.id].color : '#38bdf8';
+          const lgHex = (lgMap[lg.id] && lgMap[lg.id].hex) ? lgMap[lg.id].hex : '#0284c7';
           const teams = {};
+
           if (Array.isArray(allM)) {
             allM.filter(function(m) {
-              const s1 = m.team_a_score !== undefined ? m.team_a_score : m.score_a;
-              const s2 = m.team_b_score !== undefined ? m.team_b_score : m.score_b;
-              return m.league_id === lg.id && s1 !== null && s1 !== undefined && s2 !== null && s2 !== undefined && m.match_status !== 'Live' && m.match_status !== 'Scheduled';
+              if (m.league_id !== lg.id) return false;
+              const keys = Object.keys(m);
+              const kA = keys.find(function(k) { return k.includes('score') && (k.includes('_a') || k.includes('home') || k.endsWith('a')); });
+              const kB = keys.find(function(k) { return k.includes('score') && (k.includes('_b') || k.includes('away') || k.endsWith('b')); });
+              const vA = kA ? m[kA] : null, vB = kB ? m[kB] : null;
+              return vA !== null && vA !== undefined && vB !== null && vB !== undefined && m.match_status !== 'Live' && m.match_status !== 'Scheduled';
             }).forEach(function(m) {
+              const keys = Object.keys(m);
+              const kA = keys.find(function(k) { return k.includes('score') && (k.includes('_a') || k.includes('home') || k.endsWith('a')); });
+              const kB = keys.find(function(k) { return k.includes('score') && (k.includes('_b') || k.includes('away') || k.endsWith('b')); });
+              const sA = Number(m[kA]), sB = Number(m[kB]);
               const idA = m.team_a || m.team_a_id;
               const idB = m.team_b || m.team_b_id;
               const nA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : 'Ομάδα Α';
               const nB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : 'Ομάδα Β';
               if (!teams[idA]) teams[idA] = { name: nA, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
               if (!teams[idB]) teams[idB] = { name: nB, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
-              const sA = Number(m.team_a_score !== undefined ? m.team_a_score : m.score_a);
-              const sB = Number(m.team_b_score !== undefined ? m.team_b_score : m.score_b);
               teams[idA].p++; teams[idB].p++;
               teams[idA].gf += sA; teams[idA].ga += sB;
               teams[idB].gf += sB; teams[idB].ga += sA;
@@ -693,12 +706,11 @@
             const rows = sortedT.map(function(t, idx) {
               const dg = t.gf - t.ga;
               const dgStr = dg > 0 ? '+' + dg : String(dg);
-              return '<tr><td>' + (idx + 1) + '</td><td>' + t.name + '</td><td>' + t.p + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td><td>' + dgStr + '</td><td style="color:' + lg.color + ';">' + t.pts + '</td></tr>';
+              return '<tr><td>' + (idx + 1) + '</td><td>' + t.name + '</td><td>' + t.p + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td><td>' + dgStr + '</td><td style="color:' + lgColor + ';">' + t.pts + '</td></tr>';
             }).join('');
-            stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lg.color + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lg.hex + '; padding-left:6px;">' + lg.name + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Α</th><th>Ν</th><th>Ι</th><th>Η</th><th>ΔΓ</th><th>ΒΑΘ</th></tr>' + rows + '</table></div>';
+            stHtml += '<div style="margin-bottom:14px;"><strong style="color:' + lgColor + '; font-size:13px; display:block; margin-bottom:4px; border-left:3px solid ' + lgHex + '; padding-left:6px;">' + lgName + '</strong><table class="mini-tbl"><tr><th>#</th><th>Ομάδα</th><th>Α</th><th>Ν</th><th>Ι</th><th>Η</th><th>ΔΓ</th><th>ΒΑΘ</th></tr>' + rows + '</table></div>';
           }
         });
-        sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν βαθμολογίες.</p>';
         sBox.innerHTML = stHtml || '<p class="sub">Δεν βρέθηκαν βαθμολογίες.</p>';
         whatsNextLoaded = true;
       } catch (err) {
