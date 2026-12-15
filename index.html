@@ -34,9 +34,16 @@
     .btn-edit { background: #1e3a8a; color: #93c5fd; border: 1px solid #1d4ed8; padding: 4px 8px; border-radius: 6px; font-size: 11px; }
     header { background: #020617; border-bottom: 1px solid #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
     .badge { background: #064e3b; color: #34d399; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
-    nav { display: flex; background: #020617; border-bottom: 1px solid #1e293b; position: sticky; top: 62px; z-index: 10; overflow-x: auto; }
-    nav button { flex: 1; background: transparent; color: #94a3b8; padding: 12px 4px; border-radius: 0; font-size: 12px; white-space: nowrap; }
-    nav button.active { color: #10b981; border-bottom: 3px solid #10b981; }
+    nav.tabs-carousel { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; scroll-snap-type: x mandatory; gap: 12px; padding: 8px 10px; background: #1e293b; border-bottom: 1px solid #334155; position: sticky; top: 62px; z-index: 10; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    nav.tabs-carousel::-webkit-scrollbar { display: none; }
+    .tabs-page { flex: 0 0 100%; min-width: 100%; scroll-snap-align: start; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tabs-page button { width: 100%; padding: 12px 10px; font-size: 15px; font-weight: 700; border-radius: 10px; text-align: center; background: #0f172a; color: #f8fafc; border: 1px solid #334155; cursor: pointer; }
+    .tabs-page button.active { background: rgba(16,185,129,0.22); border-color: #10b981; color: #34d399; }
+    @media (min-width: 768px) {
+      nav.tabs-carousel { justify-content: center; overflow-x: visible; gap: 8px; }
+      .tabs-page { flex: 0 0 auto; min-width: auto; display: flex; flex-direction: row; gap: 8px; }
+      .tabs-page button { width: auto; padding: 10px 18px; font-size: 14px; }
+    }
     main { max-width: 760px; margin: 0 auto; padding: 16px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
