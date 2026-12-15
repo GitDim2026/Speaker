@@ -95,14 +95,13 @@
     <style>
       .tabs-carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 6px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
       .tabs-carousel::-webkit-scrollbar { display: none; }
-      .tabs-page { flex: 0 0 100%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; }
-      .tabs-page button { width: 100%; padding: 13px 16px; font-size: 16px; font-weight: 700; border-radius: 10px; text-align: left; }
+      .tabs-page { flex: 0 0 100%; scroll-snap-align: start; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .tabs-page button { width: 100%; padding: 12px 10px; font-size: 15px; font-weight: 700; border-radius: 10px; text-align: center; background: #1e293b; border: 1px solid #334155; }
       @media (min-width: 768px) {
-        .tabs-page { flex: 0 0 auto; flex-direction: row; }
+        .tabs-page { flex: 0 0 auto; display: flex; flex-direction: row; }
         .tabs-page button { width: auto; padding: 10px 18px; font-size: 14px; }
       }
     </style>
-    <nav class="tabs-carousel">
       <div class="tabs-page">
         <button id="tab-next" class="active" onclick="switchTab('next')">🔥 What's Next!!!</button>
         <button id="tab-cal" onclick="switchTab('cal')">📅 Ημερολόγιο</button>
