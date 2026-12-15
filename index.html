@@ -652,8 +652,8 @@
         const allM = await fetch(S_URL + 'matches?select=*,team_a_data:team_a(name),team_b_data:team_b(name)&order=match_date.desc&limit=1000', { headers: hdrs }).then(function(r) { return r.json(); });
 
         const now = new Date();
+        const todayIso = getAthensDateAndTime(now.toISOString()).date;
         const dow = now.getDay();
-		     const todayIso = getAthensDateAndTime(now.toISOString()).date;
         const diffToWed = (dow === 1 && now.getHours() < 12) ? -5 : (dow === 0 ? -4 : (dow === 1 ? 2 : (3 - dow)));
         const wedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToWed);
         const sunDate = new Date(wedDate.getFullYear(), wedDate.getMonth(), wedDate.getDate() + 4);
@@ -746,11 +746,11 @@
             return '<div id="day-box-' + iso + '" style="' + boxStyle + '"><strong style="color:' + (isToday ? '#fbbf24' : '#34d399') + '; font-size:' + (isToday ? '15px' : '13px') + '; display:block; margin-bottom:6px;">📅 ' + dayNames[dObj.getDay()] + ' ' + formatGR(iso) + todayBadge + '</strong>' + items + '</div>';
           }).join('');
           setTimeout(function() {
-            const el = document.getElementById('day-box-' + todaytIso);
+            const el = document.getElementById('day-box-' + todayIso);
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 150);
         }
-		whatsNextLoaded = true;
+        whatsNextLoaded = true;
       } catch (err) {
         mBox.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
       }
