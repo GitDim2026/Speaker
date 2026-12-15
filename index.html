@@ -710,7 +710,7 @@
               const tA = ((m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '') + rA;
               const tB = ((m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : '') + rB;
               const fld = m.field || m.pitch || '';
-              return '<div class="row-item" style="border-left:3px solid ' + lg.hex + '; display:grid; grid-template-columns: 1fr 68px 64px; align-items:center; gap:6px;"><span><b style="color:#fbbf24;">' + m._grTime + '</b> • ' + tA + ' – ' + tB + '</span><span class="sub" style="text-align:center;">' + fld + '</span><span class="pill-cat" style="background:rgba(255,255,255,0.07); color:' + lg.color + '; text-align:center;">' + lg.name.split(' ')[0] + '</span></div>';
+              return '<div class="row-item" style="border-left:3px solid ' + lg.hex + '; display:grid; grid-template-columns: 1fr 56px 58px; align-items:center; gap:4px; padding:6px 8px; max-width:540px;"><span style="font-size:15px;"><b style="color:#fbbf24;">' + m._grTime + '</b> • <b>' + tA + '</b> – <b>' + tB + '</b></span><span class="sub" style="text-align:right; font-size:12px;">' + fld + '</span><span class="pill-cat" style="background:rgba(255,255,255,0.07); color:' + lg.color + '; text-align:center;">' + lg.name.split(' ')[0] + '</span></div>';
             }).join('');
             return '<div style="margin-bottom:12px;"><strong style="color:#34d399; font-size:13px; display:block; margin-bottom:6px;">📅 ' + dayNames[dObj.getDay()] + ' ' + formatGR(iso) + '</strong>' + items + '</div>';
           }).join('');
