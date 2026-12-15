@@ -10,6 +10,7 @@
     document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'chart.js"></scr'+'ipt>');
     document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'chartjs-plugin-datalabels@2"></scr'+'ipt>');
     document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'exceljs@4.4.0' + sl + 'dist' + sl + 'exceljs.min.js"></scr'+'ipt>');
+	document.write('<scr'+'ipt src="https:' + sl + sl + 'cdn.' + 'jsdelivr.net' + sl + 'npm' + sl + 'tesseract.js@5' + sl + 'dist' + sl + 'tesseract.min.js"></scr'+'ipt>');
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -148,7 +149,9 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
             <strong style="font-size:13px; color:#6ee7b7;">⚡ Γρήγορη Εισαγωγή</strong>
             <div style="display:flex; gap:6px;">
-              <button type="button" class="btn-sm" style="background:#0284c7; color:#fff;" onclick="pasteTextFromClipboard()">📋 Επικόλληση SalonicApp</button>
+              <input type="file" id="ocrImageInput" accept="image/*" class="hidden" onchange="handleImageOCR(event)">
+              <button type="button" class="btn-sm" style="background:#8b5cf6; color:#fff;" onclick="document.getElementById('ocrImageInput').click()">📷 Screenshot</button>             
+			 <button type="button" class="btn-sm" style="background:#0284c7; color:#fff;" onclick="pasteTextFromClipboard()">📋 Επικόλληση SalonicApp</button>
               <button type="button" id="micBtn" class="btn-sm" style="background:#10b981; color:#fff;" onclick="startVoice()">🎙️ Φωνή</button>
             </div>
           </div>
@@ -297,6 +300,20 @@
       SPEAKERS.forEach(s => { for (const al of s.aliases) { const m = raw.match(new RegExp(`${al}\\s+(\\d+)`)); if (m) { document.getElementById('qsp-'+s.key).value = parseInt(m[1]); break; } } });
       calcAuto();
     }
+        async function handleImageOCR(event) {
+      const file = event.target.files[0]; if (!file) return;
+      const box = document.getElementById('ocrResultsBox'), list = document.getElementById('ocrMatchesList');
+      box.classList.remove('hidden');
+      list.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Διαβάζω το screenshot... (5-10 δευτ.)</p>';
+      try {
+        const res = await Tesseract.recognize(file, 'ell+eng');
+        const txt = res.data.text || '';
+        document.getElementById('smartText').value = txt;
+        parseSalonicAppCopyPaste(txt);
+      } catch (e) { list.innerHTML = '<p class="sub" style="color:#fb7185;">❌ Σφάλμα ανάγνωσης εικόνας.</p>'; }
+      event.target.value = '';
+    }
+
     function parseSalonicAppCopyPaste(text) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
       parsedSalonicAppMatches = []; let cat = 'liga';
@@ -308,22 +325,37 @@
         if (low.includes('skg trophy') || low.includes('trophy')) { cat='trophy'; continue; }
         if (low.includes('fantasy league') || low==='fantasy') { cat='fantasy'; continue; }
         if (low.includes('legends league') || low==='legends') { cat='legends'; continue; }
-        const sl = lines[i].match(/^(.+?)\s+(\d{1,2})\s*[-–—:]\s*(\d{1,2})\s+(.+)$/), so = lines[i].match(/^(\d{1,2})\s*[-–—:]\s*(\d{1,2})$/);
+
+        const sl = lines[i].match(/^(.+?)\s+(\d{1,2})\s*[-–—:]\s*(\d{1,2})\s+(.+)$/);
+        const so = lines[i].match(/^(\d{1,2})\s*[-–—:]\s*(\d{1,2})$/);
+        const tm = lines[i].match(/^(\d{2}:\d{2})$/);
+
         if (sl && !sl[1].includes('/') && sl[1].length>1 && sl[4].length>1) {
-          let fn = null; for (let j=1; j<=4 && (i+j)<lines.length; j++) { const fm = lines[i+j].match(/Γηπ[^\d]*([345])/i); if (fm) { fn=parseInt(fm[1]); break; } }
-          parsedSalonicAppMatches.push({ text: `${sl[1].trim()} – ${sl[4].trim()}: ${sl[2]}–${sl[3]}`, cat, field: fn });
-        } else if (so && i>0) {
-          let tA='', tB='', fn=null;
+          let fn = null, hr = null;
+          for (let j=1; j<=4 && (i+j)<lines.length; j++) {
+            const fm = lines[i+j].match(/Γηπ[^\d]*([345])/i); if (fm) fn=parseInt(fm[1]);
+            const hm = lines[i+j].match(/(\d{2}:\d{2})/); if (hm) hr=hm[1];
+          }
+          parsedSalonicAppMatches.push({ text: `${sl[1].trim()} – ${sl[4].trim()}: ${sl[2]}–${sl[3]}`, cat, field: fn, hour: hr });
+        } else if ((so || tm) && i>0) {
+          let tA='', tB='', fn=null, hr = tm ? tm[1] : null;
           for (let k=i-1; k>=Math.max(0,i-3); k--) { const c=lines[k]; if (!ign.includes(c.toUpperCase()) && !c.includes('Γηπ') && !c.includes('Παρακολούθηση') && !c.match(/^\d{2}:\d{2}$/)) { tA=c; break; } }
-          for (let j=1; j<=5 && (i+j)<lines.length; j++) { const c=lines[i+j]; const fm=c.match(/Γηπ[^\d]*([345])/i); if (fm) { fn=parseInt(fm[1]); continue; } if (!tB && !ign.includes(c.toUpperCase()) && !c.includes('Παρακολούθηση') && !c.match(/^\d{2}:\d{2}$/)) tB=c; }
-          if (tA && tB && !tA.includes('/')) parsedSalonicAppMatches.push({ text: `${tA} – ${tB}: ${so[1]}–${so[2]}`, cat, field: fn });
+          for (let j=1; j<=5 && (i+j)<lines.length; j++) {
+            const c=lines[i+j]; const fm=c.match(/Γηπ[^\d]*([345])/i); if (fm) { fn=parseInt(fm[1]); continue; }
+            const hm=c.match(/(\d{2}:\d{2})/); if (hm) { hr=hm[1]; continue; }
+            if (!tB && !ign.includes(c.toUpperCase()) && !c.includes('Παρακολούθηση')) tB=c;
+          }
+          if (tA && tB && !tA.includes('/')) {
+            const suffix = so ? `${so[1]}–${so[2]}` : `(${hr})`;
+            parsedSalonicAppMatches.push({ text: `${tA} – ${tB}: ${suffix}`, cat, field: fn, hour: hr });
+          }
         }
       }
       const box = document.getElementById('ocrResultsBox'), list = document.getElementById('ocrMatchesList');
       if (parsedSalonicAppMatches.length>0) {
         list.innerHTML = parsedSalonicAppMatches.map((m, idx) => { const st = CAT_STYLES[m.cat]; return `<label class="ocr-item" style="border-left:4px solid ${st.hex};"><input type="checkbox" id="ocr-chk-${idx}" onchange="applySalonicAppSelection()" style="width:16px;height:16px;"><span><span class="pill-cat" style="background:${st.bg};color:${st.color};">${st.label}</span> ${m.text} ${m.field?`(Γηπ. ${m.field})`:''}</span></label>`; }).join('');
         box.classList.remove('hidden');
-      } else alert('Δεν βρέθηκαν σκορ. Πάτα Ctrl+A και Ctrl+C στο SalonicApp!');
+      } else alert('Δεν βρέθηκαν αγώνες. Δοκίμασε ξανά!');
     }
 
     function applySalonicAppSelection() {
