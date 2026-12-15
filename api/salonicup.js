@@ -1,9 +1,9 @@
 export default async function handler(req, res) {
   var s = String.fromCharCode(47);
-  const { date = '', page = '' } = req.query;
+  const { date = '', league = '' } = req.query;
   const base = 'https:' + s + s + 'salonicup.vercel.app' + s;
-  const targetUrl = page === 'standings'
-    ? base + 'standings'
+  const targetUrl = league
+    ? base + 'standings?league=' + encodeURIComponent(league)
     : base + '?date=' + encodeURIComponent(date);
   try {
     const response = await fetch(targetUrl, {
