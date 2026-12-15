@@ -103,15 +103,17 @@
     <main>
       <section id="view-next">
         <style>
+          main:has(#whatsNextWrapper.has-mine) {
+            max-width: 1380px !important;
+          }
           #whatsNextWrapper.has-mine {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 14px;
+            gap: 18px;
             align-items: start;
-            max-width: 1260px;
-            margin: 0 auto;
+            width: 100%;
           }
-          @media (max-width: 920px) {
+          @media (max-width: 960px) {
             #whatsNextWrapper.has-mine {
               grid-template-columns: 1fr;
             }
@@ -914,16 +916,13 @@
               const isMine = !!myNextMatches[mKey];
               const rowBg = isMine ? 'background:rgba(16,185,129,0.16); box-shadow:0 0 0 1.5px #10b981;' : '';
               const teamsStyle = isMine ? 'font-weight:800; color:#ffffff;' : 'font-weight:400; color:#cbd5e1;';
-                         dayMatchesArr.push({
-             mKey: mKey, tm: m._grTime, tA: tA, tB: tB,
-             scoreHtml: scoreHtml, refBadge: refBadge, fld: fld,
-             lgHex: lg.hex, lgColor: lg.color, lgShort: lg.name.split(' ')[0]
-           });
-			             dayMatchesArr.push({
-             mKey: mKey, tm: m._grTime, tA: tA, tB: tB,
-             scoreHtml: scoreHtml, refBadge: refBadge, fld: fld,
-             lgHex: lg.hex, lgColor: lg.color, lgShort: lg.name.split(' ')[0]
-           });
+              if (!dayMatchesArr.some(function(x) { return x.mKey === mKey; })) {
+                dayMatchesArr.push({
+                  mKey: mKey, tm: m._grTime, tA: tA, tB: tB,
+                  scoreHtml: scoreHtml, refBadge: refBadge, fld: fld,
+                  lgHex: lg.hex, lgColor: lg.color, lgShort: lg.name.split(' ')[0]
+                });
+              }
 			  return '<div class="row-item" style="border-left:3px solid ' + lg.hex + '; ' + rowBg + ' display:grid; grid-template-columns: 1fr auto 62px 68px 22px; align-items:center; gap:6px; padding:7px 10px; max-width:640px;"><span style="font-size:15px;"><b style="color:#fbbf24;">' + m._grTime + '</b> • <span class="teams-lbl" style="' + teamsStyle + '">' + tA + ' – ' + tB + '</span></span><span style="display:flex; gap:4px; align-items:center;">' + scoreHtml + refBadge + '</span><span style="color:#cbd5e1; text-align:right; font-size:14px; font-weight:600;">' + fld + '</span><span class="pill-cat" style="background:rgba(255,255,255,0.09); color:' + lg.color + '; text-align:center; font-size:12px; font-weight:700; padding:3px 6px;">' + lg.name.split(' ')[0] + '</span><input type="checkbox" ' + (isMine ? 'checked' : '') + ' onchange="toggleMyNextMatch(\'' + mKey + '\', this)" style="width:16px; height:16px; accent-color:#10b981; cursor:pointer; margin:0; justify-self:end;"></div>';
             }).join('');
             const isToday = (iso === todayIso);
