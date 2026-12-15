@@ -453,11 +453,10 @@
       document.getElementById('stat-total-matches').textContent = myTot;
       const totExp = allExpsCache.reduce((a,b)=>a+Number(b.amount),0);
       document.getElementById('fin-matches').textContent = (inc-ext)+'€'; document.getElementById('fin-extra').textContent = ext+'€'; document.getElementById('fin-expenses').textContent = totExp+'€'; document.getElementById('fin-net').textContent = (inc-totExp)+'€';
-      document.getElementById('expenses-list').innerHTML = allExpsCache.map(e => {
-  const safeD = (e.description || '').replace(/'/g, "\\'");
-  return `<div class="row-item"><span>${formatGR(e.exp_date)} • ${e.description}</span><div style="display:flex;align-items:center;"><b style="color:#fb7185;margin-right:6px;">-${e.amount}€</b><button class="btn-edit" onclick="editExpense(${e.id},'${safeD}',${e.amount})">✏️</button><button class="btn-del" onclick="deleteExpense(${e.id})">🗑️</button></div></div>`;
-}).join(''); `<div class="row-item"><span>${formatGR(e.exp_date)} • ${e.description}</span><div style="display:flex;align-items:center;"><b style="color:#fb7185;">-${e.amount}€</b><button class="btn-del" onclick="deleteExpense(${e.id})">🗑️</button></div></div>`).join('');
-
+           document.getElementById('expenses-list').innerHTML = allExpsCache.map(e => {
+        const safeD = (e.description || '').replace(/'/g, "\\'");
+        return `<div class="row-item"><span>${formatGR(e.exp_date)} • ${e.description}</span><div style="display:flex;align-items:center;"><b style="color:#fb7185;margin-right:6px;">-${e.amount}€</b><button class="btn-edit" onclick="editExpense(${e.id},'${safeD}',${e.amount})">✏️</button><button class="btn-del" onclick="deleteExpense(${e.id})">🗑️</button></div></div>`;
+      }).join('');
       let spT={}, othSum=0; SPEAKERS.forEach(s=>spT[s.key]=0);
       allOthersCache.forEach(row => SPEAKERS.forEach(s => { spT[s.key]+=(row[s.key]||0); othSum+=(row[s.key]||0); }));
       const grand = myTot+othSum, pct = grand>0 ? ((myTot/grand)*100).toFixed(1) : 0;
