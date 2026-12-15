@@ -101,7 +101,7 @@
 
     <main>
       <section id="view-stats">
-        <button class="btn-green" style="margin-top:0; margin-bottom:14px; background:#059669;" onclick="exportToExcel()">📥 Εξαγωγή Excel (.xlsx) στη Δική σου Μορφή</button>
+    
         <div class="grid-2" style="margin-bottom:14px;">
           <div class="card" style="text-align:center; margin:0;"><span class="sub">ΣΥΝΟΛΟ ΑΓΩΝΩΝ</span><div id="stat-total-matches" class="big-num">0</div></div>
           <div class="card" style="text-align:center; margin:0;"><span class="sub">ΠΟΣΟΣΤΟ ΣΕΖΟΝ</span><div id="stat-share" class="big-num" style="color:#38bdf8;">0%</div></div>
@@ -111,7 +111,8 @@
         <div class="card"><h3>🏆 Αγώνες ανά Κατηγορία</h3><div class="chart-split"><div><canvas id="categoriesChart" height="180"></canvas></div><div id="tbl-categories"></div></div></div>
         <div class="card"><h3>🏟️ Αγώνες ανά Γήπεδο</h3><div class="chart-split"><div><canvas id="fieldsChart" height="150"></canvas></div><div id="tbl-fields"></div></div></div>
         <div class="card"><h3>⏰ Αγώνες ανά Ώρα</h3><div class="chart-split"><div><canvas id="hoursChart" height="190"></canvas></div><div id="tbl-hours"></div></div></div>
-      </section>
+    <button class="btn-green" style="margin-top:0; margin-bottom:14px; background:#059669;" onclick="exportToExcel()">📥 Εξαγωγή Excel (.xlsx) στη Δική σου Μορφή</button>     
+	 </section>
 
       <section id="view-cal" class="hidden">
         <div class="card">
