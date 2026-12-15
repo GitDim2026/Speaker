@@ -405,8 +405,10 @@
       for (let d=1; d<=dim; d++) {
         const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
         const dl = allLogsCache.filter(l => l.match_date===ds), tot = dl.reduce((s,r)=>s+r.liga+r.master+r.trophy+r.fantasy+r.legends,0), hn = dl.some(r=>r.notes?.trim());
+        const othDay = allOthersCache.filter(o => o.week_end_date===ds).reduce((a,row)=>a+SPEAKERS.reduce((sA,sp)=>sA+(row[sp.key]||0),0),0);
+        const dayAll = tot + othDay, lbl = othDay > 0 ? `${tot} από ${dayAll}` : `${tot} αγ.`;
         const cell = document.createElement('div'); cell.className = 'cal-day'+(tot>0?' has-match':(hn?' has-note':''));
-        cell.innerHTML = `<span>${d}</span>` + (tot>0 ? `<span class="cal-pill">${tot} αγ.${hn?' 📝':''}</span>` : (hn ? `<span style="font-size:11px;">📝</span>` : ''));
+        cell.innerHTML = `<span>${d}</span>` + (tot>0 ? `<span class="cal-pill">${lbl}${hn?' 📝':''}</span>` : (hn ? `<span style="font-size:11px;">📝</span>` : ''));
         cell.onclick = () => showDayDetails(ds, dl); grid.appendChild(cell);
       }
     }
