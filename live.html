@@ -86,7 +86,7 @@
     #appScreen { display: block !important; }
     #whatsNextWrapper input[type="checkbox"] { display: none !important; }
   </style>
-
+  <style>main { padding-top: 28px !important; margin-top: 12px !important; }</style>
 </head>
 <body>
   <div id="splashScreen" style="position:fixed; inset:0; background:#000000; display:flex; align-items:center; justify-content:center; z-index:99999; transition:opacity 0.5s ease;">
@@ -558,7 +558,7 @@
 
     function applySalonicAppSelection() {
       let c = {liga:0,master:0,trophy:0,fantasy:0,legends:0}, f = {3:0,4:0,5:0}, n = [];
-      parsedSalonicAppMatches.forEach((m, idx) => { if (document.getElementById('ocr-chk-'+idx)?.checked) { c[m.cat]++; if (m.field) f[m.field]++; n.push(m.text); } });
+      parsedSalo</head>nicAppMatches.forEach((m, idx) => { if (document.getElementById('ocr-chk-'+idx)?.checked) { c[m.cat]++; if (m.field) f[m.field]++; n.push(m.text); } });
       Object.keys(c).forEach(k => document.getElementById('c-'+k).value = c[k]);
       [3,4,5].forEach(k => document.getElementById('f-'+k).value = f[k]);
       document.getElementById('matchNotes').value = n.join(' | '); calcAuto();
@@ -584,7 +584,7 @@
       const actB = document.getElementById('tab-' + tab);
       if (actV) actV.classList.remove('hidden');
       if (actB) actB.classList.add('active');
-	        window.scrollTo(0, 0);
+	        window.scrollTo(0, 0);</head>
     }
     async function saveAllFromMainForm() {
       const mDate = document.getElementById('matchDate').value;
