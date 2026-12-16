@@ -584,6 +584,7 @@
       const actB = document.getElementById('tab-' + tab);
       if (actV) actV.classList.remove('hidden');
       if (actB) actB.classList.add('active');
+	        window.scrollTo(0, 0);
     }
     async function saveAllFromMainForm() {
       const mDate = document.getElementById('matchDate').value;
