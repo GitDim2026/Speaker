@@ -1030,6 +1030,7 @@
         : '<img src="aek.png" alt="ΑΕΚ" title="ΑΕΚ" style="width:19px; height:19px; object-fit:contain; border-radius:3px;">';
       return '<span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">' + ball + emblem + '</span>';
     }
+
     async function loadAekGreece(force = false, silent = false) {
       if (aekGreeceLoaded && !force) return;
       const box = document.getElementById('aekGreeceBox');
@@ -1042,6 +1043,7 @@
 
       var s = String.fromCharCode(47);
       const ESPN = 'https:' + s + s + 'site' + '.' + 'api' + '.' + 'espn' + '.' + 'com' + s + 'apis' + s + 'site' + s + 'v2' + s + 'sports' + s;
+      const TSDB = 'https:' + s + s + 'www' + '.' + 'thesportsdb' + '.' + 'com' + s + 'api' + s + 'v1' + s + 'json' + s + '3' + s;
 
       const espnSources = [
         { url: ESPN + 'soccer' + s + 'gre.1' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Super League', sport: 'foot', isNat: false, color: '#facc15', hex: '#eab308' },
@@ -1050,28 +1052,27 @@
         { url: ESPN + 'soccer' + s + 'uefa.champions' + s + 'teams' + s + '887' + s + 'schedule?fixture=true', comp: 'Champions League', sport: 'foot', isNat: false, color: '#facc15', hex: '#eab308' },
         { url: ESPN + 'soccer' + s + 'gre.cup' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Κύπελλο Ελλάδος', sport: 'foot', isNat: false, color: '#facc15', hex: '#eab308' },
         { url: ESPN + 'soccer' + s + 'gre.cup' + s + 'teams' + s + '887' + s + 'schedule?fixture=true', comp: 'Κύπελλο Ελλάδος', sport: 'foot', isNat: false, color: '#facc15', hex: '#eab308' },
-        { url: ESPN + 'soccer' + s + 'fifa.worldq.uefa' + s + 'teams' + s + '459' + s + 'schedule', comp: 'Προκρ. Μουντιάλ', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
-        { url: ESPN + 'soccer' + s + 'fifa.worldq.uefa' + s + 'teams' + s + '459' + s + 'schedule?fixture=true', comp: 'Προκρ. Μουντιάλ', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
-        { url: ESPN + 'soccer' + s + 'uefa.nations' + s + 'teams' + s + '459' + s + 'schedule', comp: 'Nations League', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
-        { url: ESPN + 'soccer' + s + 'uefa.nations' + s + 'teams' + s + '459' + s + 'schedule?fixture=true', comp: 'Nations League', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
-        { url: ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '459' + s + 'schedule', comp: 'Φιλικό', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
-        { url: ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '459' + s + 'schedule?fixture=true', comp: 'Φιλικό', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
-        { url: ESPN + 'basketball' + s + 'fiba' + s + 'scoreboard', comp: 'FIBA Μπάσκετ', sport: 'basket', isNat: true, filterGreek: true, color: '#38bdf8', hex: '#0284c7' }
+        { url: ESPN + 'soccer' + s + 'uefa.nations' + s + 'teams' + s + '455' + s + 'schedule', comp: 'Nations League', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
+        { url: ESPN + 'soccer' + s + 'uefa.nations' + s + 'teams' + s + '455' + s + 'schedule?fixture=true', comp: 'Nations League', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
+        { url: ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '455' + s + 'schedule', comp: 'Φιλικό', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
+        { url: ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '455' + s + 'schedule?fixture=true', comp: 'Φιλικό', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
+        { url: ESPN + 'soccer' + s + 'uefa.euroq' + s + 'teams' + s + '455' + s + 'schedule', comp: 'Προκρ. EURO', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
+        { url: ESPN + 'soccer' + s + 'uefa.euroq' + s + 'teams' + s + '455' + s + 'schedule?fixture=true', comp: 'Προκρ. EURO', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
+        { url: ESPN + 'basketball' + s + 'fiba' + s + 'scoreboard', comp: 'FIBA Μπάσκετ', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' }
       ];
 
-      const basketEvents = [
-        { id: 'b-aek-1', dateIso: '2026-11-21T17:00:00+02:00', hName: 'ΑΕΚ', aName: 'Ηρακλής', hScore: '87', aScore: '84', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
-        { id: 'b-aek-2', dateIso: '2026-12-05T17:00:00+02:00', hName: 'ΑΕΚ', aName: 'Κολοσσός Ρόδου', hScore: '77', aScore: '80', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
-        { id: 'b-aek-3', dateIso: '2026-12-12T18:15:00+02:00', hName: 'Περιστέρι', aName: 'ΑΕΚ', hScore: '79', aScore: '84', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
-        { id: 'b-aek-4', dateIso: '2026-12-15T19:30:00+02:00', hName: 'ΑΕΚ', aName: 'Βίλπας Βίκινγκς', hScore: '91', aScore: '76', comp: 'Basketball CL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
-        { id: 'b-aek-5', dateIso: '2026-12-19T17:00:00+02:00', hName: 'ΑΕΚ', aName: 'Παναθηναϊκός AKTOR', hScore: '', aScore: '', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
-        { id: 'b-aek-6', dateIso: '2026-12-27T17:15:00+02:00', hName: 'Άρης', aName: 'ΑΕΚ', hScore: '', aScore: '', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
-        { id: 'b-gre-1', dateIso: '2027-02-26T18:00:00+02:00', hName: 'Ελλάδα', aName: 'Ουκρανία', hScore: '', aScore: '', comp: 'Προκρ. Παγκοσμίου', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' },
-        { id: 'b-gre-2', dateIso: '2027-03-01T18:00:00+02:00', hName: 'Γεωργία', aName: 'Ελλάδα', hScore: '', aScore: '', comp: 'Προκρ. Παγκοσμίου', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' }
+      const tsdbSources = [
+        { url: TSDB + 'eventslast.php?id=136341', comp: 'Stoiximan GBL / BCL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { url: TSDB + 'eventsnext.php?id=136341', comp: 'Stoiximan GBL / BCL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { url: TSDB + 'eventslast.php?id=136463', comp: 'FIBA Μπάσκετ', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' },
+        { url: TSDB + 'eventsnext.php?id=136463', comp: 'FIBA Μπάσκετ', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' },
+        { url: TSDB + 'eventslast.php?id=133906', comp: 'Εθνική Ποδόσφαιρο', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
+        { url: TSDB + 'eventsnext.php?id=133906', comp: 'Εθνική Ποδόσφαιρο', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' }
       ];
 
       try {
         const nowMs = Date.now() - (2 * 60 * 60 * 1000);
+        const seasonStartMs = new Date('2026-07-01T00:00:00+03:00').getTime();
         const seasonEndMs = new Date('2027-06-30T23:59:59+03:00').getTime();
         const pastList = [];
         const nextList = [];
@@ -1094,7 +1095,7 @@
 
             if (src.isNat) {
               const comb = (hName + ' ' + aName).toLowerCase();
-              if (!comb.includes('greece') && !comb.includes('aek') && !comb.includes('ελλαδ') && !comb.includes('αεκ')) return;
+              if (!comb.includes('greece') && !comb.includes('ελλαδ') && !comb.includes('ελλάδ')) return;
             }
 
             const stObj = (comp.status && comp.status.type) ? comp.status.type : {};
@@ -1109,10 +1110,10 @@
               });
             }
 
-            if ((state === 'post' || state === 'in') && !seenPast[ev.id]) {
+            if ((state === 'post' || state === 'in') && evTs >= seasonStartMs && !seenPast[ev.id]) {
               seenPast[ev.id] = true;
               const hScore = (home.score && typeof home.score === 'object') ? (home.score.displayValue || '0') : (home.score || '0');
-              const aScore = (away.score && typeof away.score === 'object') ? (away.score.displayValue || '0') : (away.score || '0');
+              const aScore = (away.score && typeof home.score === 'object') ? (away.score.displayValue || '0') : (away.score || '0');
               pastList.push({
                 id: ev.id, ts: evTs, dateIso: ev.date, hName: hName, aName: aName,
                 hScore: String(hScore), aScore: String(aScore), isLive: (state === 'in'),
@@ -1123,23 +1124,35 @@
           });
         }
 
-        basketEvents.forEach(function(b) {
-          const evTs = new Date(b.dateIso).getTime() || 0;
-          if (b.hScore !== '' && b.aScore !== '' && !seenPast[b.id]) {
-            seenPast[b.id] = true;
-            pastList.push({
-              id: b.id, ts: evTs, dateIso: b.dateIso, hName: b.hName, aName: b.aName,
-              hScore: b.hScore, aScore: b.aScore, isLive: false, clock: '',
-              compName: b.comp, sport: b.sport, isNat: b.isNat, color: b.color, hex: b.hex
-            });
-          } else if (evTs >= nowMs && evTs <= seasonEndMs && !seenNext[b.id]) {
-            seenNext[b.id] = true;
-            nextList.push({
-              id: b.id, ts: evTs, dateIso: b.dateIso, hName: b.hName, aName: b.aName,
-              compName: b.comp, sport: b.sport, isNat: b.isNat, color: b.color, hex: b.hex
-            });
-          }
-        });
+        for (let t = 0; t < tsdbSources.length; t++) {
+          const tsrc = tsdbSources[t];
+          const tdata = await fetch(tsrc.url).then(r => r.json()).catch(() => null);
+          const tevs = (tdata && Array.isArray(tdata.results)) ? tdata.results : ((tdata && Array.isArray(tdata.events)) ? tdata.events : []);
+          tevs.forEach(function(e) {
+            if (!e || !e.idEvent) return;
+            const dStr = e.dateEvent + 'T' + (e.strTime || '18:00:00') + 'Z';
+            const evTs = new Date(dStr).getTime() || 0;
+            const hName = e.strHomeTeam || '';
+            const aName = e.strAwayTeam || '';
+            const uid = 'tsdb-' + e.idEvent;
+            const hasScore = (e.intHomeScore !== null && e.intHomeScore !== '' && e.intAwayScore !== null && e.intAwayScore !== '');
+
+            if (hasScore && evTs >= seasonStartMs && !seenPast[uid]) {
+              seenPast[uid] = true;
+              pastList.push({
+                id: uid, ts: evTs, dateIso: dStr, hName: hName, aName: aName,
+                hScore: String(e.intHomeScore), aScore: String(e.intAwayScore), isLive: false, clock: '',
+                compName: e.strLeague || tsrc.comp, sport: tsrc.sport, isNat: tsrc.isNat, color: tsrc.color, hex: tsrc.hex
+              });
+            } else if (!hasScore && evTs >= nowMs && evTs <= seasonEndMs && !seenNext[uid]) {
+              seenNext[uid] = true;
+              nextList.push({
+                id: uid, ts: evTs, dateIso: dStr, hName: hName, aName: aName,
+                compName: e.strLeague || tsrc.comp, sport: tsrc.sport, isNat: tsrc.isNat, color: tsrc.color, hex: tsrc.hex
+              });
+            }
+          });
+        }
 
         pastList.sort(function(a, b) { return b.ts - a.ts; });
         nextList.sort(function(a, b) { return a.ts - b.ts; });
@@ -1204,12 +1217,6 @@
         box.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
       }
     }
-	    window.addEventListener('DOMContentLoaded', function() {
-      document.querySelectorAll('button').forEach(function(b) {
-        if (b.textContent.includes('Έξοδος') || b.textContent.includes('Refs')) b.style.display = 'none';
-      });
-      loadWhatsNext(true);
-    });
   </script>
 </body>
 </html>
