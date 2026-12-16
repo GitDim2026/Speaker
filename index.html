@@ -1327,12 +1327,11 @@
 	    const FAM_DAYS = ['ΚΥΡΙΑΚΗ', 'ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ'];
     const FAM_ORDER = ['ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ', 'ΚΥΡΙΑΚΗ'];
     const FAM_MEMBERS = [
-      { name: 'Δημήτρης', icon: '👨', color: '#facc15', hex: '#eab308' },
-      { name: 'Τένια', icon: '👩', color: '#f472b6', hex: '#ec4899' },
+      { name: 'Θοδωρής', icon: '👦', color: '#60a5fa', hex: '#3b82f6' },
       { name: 'Βικτώρια', icon: '👧', color: '#34d399', hex: '#10b981' },
-      { name: 'Θοδωρής', icon: '👦', color: '#60a5fa', hex: '#3b82f6' }
+      { name: 'Τένια', icon: '👩', color: '#f472b6', hex: '#ec4899' },
+      { name: 'Δημήτρης', icon: '👨', color: '#facc15', hex: '#eab308' }
     ];
-
     const BASE_FAMILY_WEEKLY = [
       { id: 'ex-v1', person: 'Βικτώρια', day: 'ΤΡΙΤΗ', time: '15:15', title: 'ΕΚΘΕΣΗ' },
       { id: 'ex-v2', person: 'Βικτώρια', day: 'ΤΡΙΤΗ', time: '19:30', title: 'ΒΙΟΛΟΓΙΑ' },
@@ -1425,6 +1424,52 @@
     function getMemberStyle(name) {
       return FAM_MEMBERS.find(m => m.name === name) || { name: name, icon: '👤', color: '#94a3b8', hex: '#64748b' };
     }
+    function getDimitrisCheckedMatches() {
+      const out = [];
+      try {
+        const savedIds = JSON.parse(localStorage.getItem('salonicup_my_matches') || localStorage.getItem('mySelectedMatches') || '[]');
+        const allM = (typeof allUpcomingMatches !== 'undefined' && Array.isArray(allUpcomingMatches)) ? allUpcomingMatches : [];
+        if (allM.length && Array.isArray(savedIds) && savedIds.length) {
+          allM.forEach(m => {
+            const mid = m.id || (m.date + '_' + m.time + '_' + m.home);
+            if (savedIds.includes(mid) || savedIds.includes(m.id)) {
+              out.push({
+                id: 'sal-' + mid,
+                person: 'Δημήτρης',
+                type: 'date',
+                date: m.date || m.dateIso?.slice(0, 10) || '',
+                day: m.day || '',
+                time: (m.time || '00:00').slice(0, 5),
+                title: '⚽ ' + (m.home || '') + ' – ' + (m.away || '') + (m.field ? ' (' + m.field + ')' : ''),
+                isMatch: true
+              });
+            }
+          });
+        }
+        if (!out.length) {
+          document.querySelectorAll('#myMatchesBox .row-item').forEach((row, idx) => {
+            const txt = (row.innerText || '').replace(/\s+/g, ' ').trim();
+            const dMatch = txt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+            const tMatch = txt.match(/(\d{2}:\d{2})/);
+            if (dMatch && tMatch) {
+              const iso = dMatch[3] + '-' + dMatch[2] + '-' + dMatch[1];
+              const clean = txt.replace(dMatch[0], '').replace(tMatch[0], '').replace(/^[•\-\s]+/, '').trim();
+              out.push({
+                id: 'sal-dom-' + idx,
+                person: 'Δημήτρης',
+                type: 'date',
+                date: iso,
+                day: '',
+                time: tMatch[1],
+                title: '⚽ ' + clean,
+                isMatch: true
+              });
+            }
+          });
+        }
+      } catch (e) {}
+      return out;
+    }
 
     function renderFamilyTab() {
       const now = new Date();
@@ -1441,8 +1486,9 @@
       if (tTitle) tTitle.textContent = '📅 Σήμερα — ' + todayDayName + ' (' + now.toLocaleDateString('el-GR') + ')';
       if (mTitle) mTitle.textContent = '📆 Αύριο — ' + tomDayName + ' (' + tom.toLocaleDateString('el-GR') + ')';
 
+      const dimMatches = getDimitrisCheckedMatches();
       const allWeekly = BASE_FAMILY_WEEKLY.concat(customFamilyEvents.filter(e => e.type === 'weekly'));
-      const allDated = customFamilyEvents.filter(e => e.type === 'date' && e.date >= todayIso);
+      const allDated = customFamilyEvents.filter(e => e.type === 'date' && e.date >= todayIso).concat(dimMatches.filter(e => e.date >= todayIso));
 
       const todayItems = allWeekly.filter(e => e.day === todayDayName)
         .concat(allDated.filter(e => e.date === todayIso))
@@ -1504,12 +1550,14 @@
 
           let datedHtml = '';
           if (dList.length) {
-            datedHtml = '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #334155;"><div style="font-size:11px; font-weight:800; color:#34d399; margin-bottom:4px;">📌 Έκτακτα Ραντεβού</div>' +
+            const secLabel = m.name === 'Δημήτρης' ? '⚽ Αγώνες & Έκτακτα' : '📌 Έκτακτα Ραντεβού';
+            datedHtml = '<div style="margin-top:8px;"><div style="font-size:11px; font-weight:800; color:' + m.color + '; margin-bottom:4px;">' + secLabel + '</div>' +
               dList.map(e => {
                 const dFmt = e.date.split('-').reverse().slice(0, 2).join('/');
-                return '<div class="row-item" style="border-left:2px solid #10b981; background:rgba(16,185,129,0.08); padding:5px 8px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">' +
-                  '<span><b style="color:#34d399;">' + dFmt + ' ' + e.time + '</b> — ' + e.title + '</span>' +
-                  '<button onclick="deleteFamilyEvent(\'' + e.id + '\')" style="background:none; border:none; color:#fb7185; cursor:pointer; font-size:12px;">✖</button>' +
+                const delBtn = e.id.startsWith('cust-') ? '<button onclick="deleteFamilyEvent(\'' + e.id + '\')" style="background:none; border:none; color:#fb7185; cursor:pointer; font-size:12px;">✖</button>' : '';
+                return '<div class="row-item" style="border-left:2px solid ' + m.hex + '; background:rgba(255,255,255,0.04); padding:5px 8px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">' +
+                  '<span><b style="color:' + m.color + ';">' + dFmt + ' ' + e.time + '</b> — ' + e.title + '</span>' +
+                  delBtn +
                 '</div>';
               }).join('') +
             '</div>';
@@ -1517,10 +1565,13 @@
 
           return '<div class="card" style="border-color:' + m.hex + ';">' +
             '<h3 style="color:' + m.color + '; margin:0 0 10px 0;">' + m.icon + ' ' + m.name + '</h3>' +
-            (dayHtml || '<p class="sub" style="font-size:12px;">Κενό εβδομαδιαίο πρόγραμμα.</p>') +
+            dayHtml +
             datedHtml +
+            ((!dayHtml && !datedHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
           '</div>';
         }).join('');
+      }
+    }
       }
     }
   </script>
