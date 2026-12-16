@@ -119,8 +119,8 @@
     </header>
 
     <nav style="display:flex; justify-content:center; gap:10px; padding:8px; background:#1e293b; border-bottom:1px solid #334155; position:sticky; top:62px; z-index:10;">
-      <button id="tab-next" class="active" style="padding:10px 20px; font-size:15px; font-weight:700; border-radius:10px; background:rgba(16,185,129,0.22); border:1px solid #10b981; color:#34d399; cursor:pointer;" onclick="switchTab('next')">🔥 What's Next!!!</button>
-      <button id="tab-sports" style="padding:10px 20px; font-size:15px; font-weight:700; border-radius:10px; background:#0f172a; border:1px solid #334155; color:#f8fafc; cursor:pointer;" onclick="switchTab('sports'); startLastNewsLive();">Last News!!</button>
+      <button id="tab-next" class="active" style="flex:0 0 auto; width:auto; padding:10px 22px; font-size:15px; font-weight:700; border-radius:10px;" onclick="switchTab('next')">🔥 What's Next!!!</button>
+      <button id="tab-sports" style="flex:0 0 auto; width:auto; padding:10px 22px; font-size:15px; font-weight:700; border-radius:10px;" onclick="switchTab('sports'); startLastNewsLive();">Last News!!</button>
     </nav>
    <main>
       <section id="view-next">
@@ -495,12 +495,18 @@
       const ext = parseFloat(document.getElementById('extraEur').value)||0;
       document.getElementById('totalEur').value = (sum===1 ? 20 : (sum===2 ? 35 : (sum>=3 ? 50+(sum-3)*15 : 0))) + ext;
     }
-   function switchTab(tab) {
-      ['next', 'stats', 'cal', 'finance', 'team', 'add', 'sports'].forEach(t => { document.getElementById('view-' + t).classList.add('hidden'); document.getElementById('tab-' + t).classList.remove('active'); });
-  document.getElementById('view-'+tab).classList.remove('hidden'); document.getElementById('tab-'+tab).classList.add('active');
-  if (tab==='cal') renderCalendar();
-  if (tab==='next') loadWhatsNext(false);
-}
+    function switchTab(tab) {
+      ['next', 'stats', 'cal', 'finance', 'team', 'add', 'sports'].forEach(function(t) {
+        const v = document.getElementById('view-' + t);
+        const b = document.getElementById('tab-' + t);
+        if (v) v.classList.add('hidden');
+        if (b) b.classList.remove('active');
+      });
+      const actV = document.getElementById('view-' + tab);
+      const actB = document.getElementById('tab-' + tab);
+      if (actV) actV.classList.remove('hidden');
+      if (actB) actB.classList.add('active');
+    }
     async function saveAllFromMainForm() {
       const mDate = document.getElementById('matchDate').value;
       const p = { match_date: mDate, day_name: document.getElementById('dayName').value, liga: +document.getElementById('c-liga').value||0, master: +document.getElementById('c-master').value||0, trophy: +document.getElementById('c-trophy').value||0, fantasy: +document.getElementById('c-fantasy').value||0, legends: +document.getElementById('c-legends').value||0, field_3: +document.getElementById('f-3').value||0, field_4: +document.getElementById('f-4').value||0, field_5: +document.getElementById('f-5').value||0, hours: selectedHours, extra_eur: +document.getElementById('extraEur').value||0, total_eur: +document.getElementById('totalEur').value||0, notes: document.getElementById('matchNotes').value.trim() };
