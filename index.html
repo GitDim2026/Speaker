@@ -272,7 +272,7 @@
       <section id="view-sports" class="hidden">
         <div class="card" style="border-color:#facc15;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h2 style="color:#facc15; margin:0;">📰 Last News!! — ΑΕΚ & 🇬🇷 Εθνική</h2>
+            <h2 style="color:#facc15; margin:0;">Last News!! — ΑΕΚ & Εθνική Ελλάδος</h2>
             <button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadAekGreece(true)">🔄 Ανανέωση</button>
           </div>
           <div id="aekGreeceBox"></div>
@@ -988,58 +988,79 @@
       }
     }
 
+    function formatCompLabel(slug) {
+      const s = String(slug || '').toLowerCase();
+      if (s.includes('gre.1')) return 'Super League';
+      if (s.includes('gre.cup')) return 'Κύπελλο Ελλάδος';
+      if (s.includes('uefa.champions')) return 'Champions League';
+      if (s.includes('uefa.europa.conf')) return 'Conference League';
+      if (s.includes('uefa.europa')) return 'Europa League';
+      if (s.includes('worldq')) return 'Προκρ. Μουντιάλ';
+      if (s.includes('nations')) return 'Nations League';
+      if (s.includes('friendly')) return 'Φιλικό';
+      if (s.includes('fiba')) return 'FIBA / Μπάσκετ';
+      return slug ? slug.toUpperCase() : '';
+    }
+
     async function loadAekGreece(force = false, silent = false) {
       if (aekGreeceLoaded && !force) return;
       const box = document.getElementById('aekGreeceBox');
       if (!box) return;
       if (!silent) {
-        box.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση όλων των αγώνων της σεζόν & LIVE σκορ...</p>';
+        box.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση επόμενων αγώνων & LIVE αποτελεσμάτων...</p>';
       }
 
       var s = String.fromCharCode(47);
       const ESPN = 'https:' + s + s + 'site' + '.' + 'api' + '.' + 'espn' + '.' + 'com' + s + 'apis' + s + 'site' + s + 'v2' + s + 'sports' + s;
+
       const feeds = [
         {
           title: '🦅 ΑΕΚ — Ποδόσφαιρο (Σεζόν 2026–27)',
           color: '#facc15', hex: '#eab308',
           urls: [
-            ESPN + 'soccer' + s + 'gre.1' + s + 'teams' + s + '887' + s + 'schedule',
-            ESPN + 'soccer' + s + 'uefa.champions' + s + 'teams' + s + '887' + s + 'schedule',
-            ESPN + 'soccer' + s + 'gre.cup' + s + 'teams' + s + '887' + s + 'schedule'
+            { url: ESPN + 'soccer' + s + 'gre.1' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Super League' },
+            { url: ESPN + 'soccer' + s + 'uefa.champions' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Champions League' },
+            { url: ESPN + 'soccer' + s + 'gre.cup' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Κύπελλο Ελλάδος' }
           ]
         },
         {
-          title: '🇬🇷 Εθνική Ελλάδος — Ποδόσφαιρο',
+          title: '⚽ Εθνική Ελλάδος — Ποδόσφαιρο',
           color: '#60a5fa', hex: '#3b82f6',
           urls: [
-            ESPN + 'soccer' + s + 'fifa.worldq.uefa' + s + 'teams' + s + '467' + s + 'schedule',
-            ESPN + 'soccer' + s + 'uefa.nations' + s + 'teams' + s + '467' + s + 'schedule',
-            ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '467' + s + 'schedule'
+            { url: ESPN + 'soccer' + s + 'fifa.worldq.uefa' + s + 'teams' + s + '467' + s + 'schedule', comp: 'Προκρ. Μουντιάλ' },
+            { url: ESPN + 'soccer' + s + 'uefa.nations' + s + 'teams' + s + '467' + s + 'schedule', comp: 'Nations League' },
+            { url: ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '467' + s + 'schedule', comp: 'Φιλικό' }
           ]
         },
         {
-          title: '🏀 ΑΕΚ & 🇬🇷 Εθνική — Μπάσκετ',
+          title: '🏀 ΑΕΚ & Εθνική Ελλάδος — Μπάσκετ',
           color: '#38bdf8', hex: '#0284c7',
           urls: [
-            ESPN + 'basketball' + s + 'fiba' + s + 'scoreboard',
-            ESPN + 'basketball' + s + 'olympics-mens-basketball' + s + 'scoreboard'
+            { url: ESPN + 'basketball' + s + 'fiba' + s + 'scoreboard', comp: 'FIBA Μπάσκετ' },
+            { url: ESPN + 'basketball' + s + 'olympics-mens-basketball' + s + 'scoreboard', comp: 'Διεθνές Μπάσκετ' }
           ],
           filterGreek: true
         }
       ];
 
       try {
+        const nowMs = Date.now();
+        const oneMonthMs = nowMs + (31 * 24 * 60 * 60 * 1000);
+        const upcomingAll = [];
+        const seenUpcoming = {};
         let fullHtml = '';
+
         for (let f = 0; f < feeds.length; f++) {
           const feed = feeds[f];
           const allEvents = [];
           const seenIds = {};
 
           for (let u = 0; u < feed.urls.length; u++) {
-            const data = await fetch(feed.urls[u]).then(r => r.json()).catch(() => null);
+            const item = feed.urls[u];
+            const data = await fetch(item.url).then(r => r.json()).catch(() => null);
             const evList = (data && Array.isArray(data.events)) ? data.events : [];
             evList.forEach(function(ev) {
-              if (!ev || seenIds[ev.id]) return;
+              if (!ev) return;
               const comp = ev.competitions && ev.competitions[0];
               if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) return;
 
@@ -1055,25 +1076,41 @@
 
               const stObj = (comp.status && comp.status.type) ? comp.status.type : {};
               const state = stObj.state || '';
-              if (state !== 'post' && state !== 'in') return;
+              const evTs = new Date(ev.date).getTime() || 0;
+              const compName = item.comp || formatCompLabel(data && data.league && data.league.slug);
 
-              seenIds[ev.id] = true;
-              const hScore = (home.score && typeof home.score === 'object') ? (home.score.displayValue || '0') : (home.score || '0');
-              const aScore = (away.score && typeof away.score === 'object') ? (away.score.displayValue || '0') : (away.score || '0');
-              const leagueName = (ev.season && ev.season.slug) ? ev.season.slug.toUpperCase() : ((data.league && data.league.abbreviation) || '');
+              if (state === 'pre' && evTs >= nowMs && evTs <= oneMonthMs && !seenUpcoming[ev.id]) {
+                seenUpcoming[ev.id] = true;
+                upcomingAll.push({
+                  id: ev.id,
+                  ts: evTs,
+                  dateIso: ev.date,
+                  hName: hName,
+                  aName: aName,
+                  compName: compName,
+                  hex: feed.hex,
+                  color: feed.color
+                });
+              }
 
-              allEvents.push({
-                id: ev.id,
-                ts: new Date(ev.date).getTime() || 0,
-                dateIso: ev.date,
-                hName: hName,
-                aName: aName,
-                hScore: String(hScore),
-                aScore: String(aScore),
-                isLive: (state === 'in'),
-                clock: (comp.status && comp.status.displayClock) ? comp.status.displayClock : (stObj.shortDetail || ''),
-                league: leagueName
-              });
+              if ((state === 'post' || state === 'in') && !seenIds[ev.id]) {
+                seenIds[ev.id] = true;
+                const hScore = (home.score && typeof home.score === 'object') ? (home.score.displayValue || '0') : (home.score || '0');
+                const aScore = (away.score && typeof away.score === 'object') ? (away.score.displayValue || '0') : (away.score || '0');
+
+                allEvents.push({
+                  id: ev.id,
+                  ts: evTs,
+                  dateIso: ev.date,
+                  hName: hName,
+                  aName: aName,
+                  hScore: String(hScore),
+                  aScore: String(aScore),
+                  isLive: (state === 'in'),
+                  clock: (comp.status && comp.status.displayClock) ? comp.status.displayClock : (stObj.shortDetail || ''),
+                  compName: compName
+                });
+              }
             });
           }
 
@@ -1098,9 +1135,10 @@
                 : (changed ? '<span style="background:#f59e0b; color:#000; padding:2px 6px; border-radius:6px; font-size:11px; font-weight:800; margin-right:5px;">⚡ ΓΚΟΛ!</span>' : '');
               const scoreBg = highlight ? '#b45309' : '#065f46';
 
-              return '<div class="row-item" style="' + rowStyle + ' display:grid; grid-template-columns: 88px 1fr auto; align-items:center; gap:8px; padding:8px 10px;">' +
+              return '<div class="row-item" style="' + rowStyle + ' display:grid; grid-template-columns: 88px 1fr auto auto; align-items:center; gap:8px; padding:8px 10px;">' +
                 '<span class="sub" style="font-size:12px;">📅 ' + dGr + '</span>' +
-                '<span style="font-size:14px;">' + badgeHtml + '<b>' + m.hName + '</b> – <b>' + m.aName + '</b><br><span class="sub" style="font-size:11px;">' + m.league + '</span></span>' +
+                '<span style="font-size:14px;">' + badgeHtml + '<b>' + m.hName + '</b> – <b>' + m.aName + '</b></span>' +
+                '<span class="pill-cat" style="background:rgba(255,255,255,0.08); color:' + feed.color + '; font-size:11px; font-weight:700; padding:3px 7px;">' + m.compName + '</span>' +
                 '<span style="background:' + scoreBg + '; color:#fff; padding:3px 9px; border-radius:6px; font-size:14px; font-weight:800;">' + m.hScore + ' – ' + m.aScore + '</span>' +
               '</div>';
             }).join('');
@@ -1109,7 +1147,27 @@
           }
         }
 
-        box.innerHTML = fullHtml || '<p class="sub">Δεν βρέθηκαν αγώνες για την τρέχουσα σεζόν.</p>';
+        let upcomingHtml = '';
+        upcomingAll.sort(function(a, b) { return a.ts - b.ts; });
+        if (upcomingAll.length > 0) {
+          const upRows = upcomingAll.map(function(u) {
+            const dt = new Date(u.dateIso);
+            const dGr = !isNaN(dt.getTime())
+              ? dt.toLocaleDateString('el-GR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+              : '';
+            const tGr = !isNaN(dt.getTime())
+              ? dt.toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: false })
+              : '';
+            return '<div class="row-item" style="border-left:3px solid ' + u.hex + '; background:rgba(56,189,248,0.07); display:grid; grid-template-columns: 125px 1fr auto; align-items:center; gap:8px; padding:8px 10px;">' +
+              '<span style="font-size:12px; color:#38bdf8; font-weight:700;">🗓️ ' + dGr + ' • ' + tGr + '</span>' +
+              '<span style="font-size:14px;"><b>' + u.hName + '</b> – <b>' + u.aName + '</b></span>' +
+              '<span class="pill-cat" style="background:rgba(255,255,255,0.08); color:' + u.color + '; font-size:11px; font-weight:700; padding:3px 7px;">' + u.compName + '</span>' +
+            '</div>';
+          }).join('');
+          upcomingHtml = '<div style="margin-bottom:18px; padding:10px; border:1px solid rgba(56,189,248,0.35); border-radius:10px; background:rgba(15,23,42,0.6);"><strong style="color:#38bdf8; font-size:15px; display:block; margin-bottom:8px;">⏳ Επόμενοι Αγώνες (Επόμενες 30 Ημέρες)</strong>' + upRows + '</div>';
+        }
+
+        box.innerHTML = (upcomingHtml + fullHtml) || '<p class="sub">Δεν βρέθηκαν αγώνες για την τρέχουσα σεζόν.</p>';
         aekGreeceLoaded = true;
       } catch (err) {
         box.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
