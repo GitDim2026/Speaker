@@ -97,7 +97,7 @@
       var sp = document.getElementById('splashScreen');
       if (sp) {
         sp.style.opacity = '0';
-        setTimeout(function() { sp.remove(); }, 500);
+        setTimeout(function() { sp.remove(); window.scrollTo(0, 0); }, 500);
       }
     }, 2000);
   </script>
