@@ -1239,6 +1239,10 @@
         box.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
       }
     }
+	    setTimeout(function() {
+      if (typeof loadWhatsNext === 'function') loadWhatsNext(true);
+      if (typeof loadAekGreece === 'function') loadAekGreece(true);
+    }, 400);
   </script>
 </body>
 </html>
