@@ -574,6 +574,7 @@
   document.getElementById('view-'+tab).classList.remove('hidden'); document.getElementById('tab-'+tab).classList.add('active');
   if (tab==='cal') renderCalendar();
   if (tab==='next') loadWhatsNext(false);
+        window.scrollTo(0, 0);
 }
     async function saveAllFromMainForm() {
       const mDate = document.getElementById('matchDate').value;
