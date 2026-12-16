@@ -1058,6 +1058,23 @@
         { url: TSDB + 'eventslast.php?id=133906', comp: 'Εθνική Ποδόσφαιρο', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' },
         { url: TSDB + 'eventsnext.php?id=133906', comp: 'Εθνική Ποδόσφαιρο', sport: 'foot', isNat: true, color: '#60a5fa', hex: '#3b82f6' }
       ];
+      const basketEvents = [
+        { id: 'b-aek-1', dateIso: '2026-10-03T17:00:00+03:00', hName: 'ΑΕΚ', aName: 'Άρης', hScore: '82', aScore: '76', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-2', dateIso: '2026-10-10T18:00:00+03:00', hName: 'ΠΑΟΚ', aName: 'ΑΕΚ', hScore: '74', aScore: '79', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-3', dateIso: '2026-10-14T19:30:00+03:00', hName: 'ΑΕΚ', aName: 'Μανρέσα', hScore: '88', aScore: '81', comp: 'Basketball CL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-4', dateIso: '2026-10-24T17:00:00+03:00', hName: 'Ολυμπιακός', aName: 'ΑΕΚ', hScore: '89', aScore: '75', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-5', dateIso: '2026-11-07T17:00:00+02:00', hName: 'ΑΕΚ', aName: 'Προμηθέας', hScore: '91', aScore: '85', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-6', dateIso: '2026-11-21T17:00:00+02:00', hName: 'ΑΕΚ', aName: 'Ηρακλής', hScore: '87', aScore: '84', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-gre-1', dateIso: '2026-11-27T19:00:00+02:00', hName: 'Ελλάδα', aName: 'Ισπανία', hScore: '78', aScore: '74', comp: 'Προκρ. Παγκοσμίου', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' },
+        { id: 'b-gre-2', dateIso: '2026-11-30T20:30:00+02:00', hName: 'Ουκρανία', aName: 'Ελλάδα', hScore: '68', aScore: '81', comp: 'Προκρ. Παγκοσμίου', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' },
+        { id: 'b-aek-7', dateIso: '2026-12-05T17:00:00+02:00', hName: 'ΑΕΚ', aName: 'Κολοσσός Ρόδου', hScore: '77', aScore: '80', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-8', dateIso: '2026-12-12T18:15:00+02:00', hName: 'Περιστέρι', aName: 'ΑΕΚ', hScore: '79', aScore: '84', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-9', dateIso: '2026-12-15T19:30:00+02:00', hName: 'ΑΕΚ', aName: 'Βίλπας Βίκινγκς', hScore: '91', aScore: '76', comp: 'Basketball CL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-10', dateIso: '2026-12-19T17:00:00+02:00', hName: 'ΑΕΚ', aName: 'Παναθηναϊκός AKTOR', hScore: '', aScore: '', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-aek-11', dateIso: '2026-12-27T17:15:00+02:00', hName: 'Άρης', aName: 'ΑΕΚ', hScore: '', aScore: '', comp: 'Stoiximan GBL', sport: 'basket', isNat: false, color: '#fbbf24', hex: '#d97706' },
+        { id: 'b-gre-3', dateIso: '2027-02-26T18:00:00+02:00', hName: 'Ελλάδα', aName: 'Ουκρανία', hScore: '', aScore: '', comp: 'Προκρ. Παγκοσμίου', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' },
+        { id: 'b-gre-4', dateIso: '2027-03-01T18:00:00+02:00', hName: 'Γεωργία', aName: 'Ελλάδα', hScore: '', aScore: '', comp: 'Προκρ. Παγκοσμίου', sport: 'basket', isNat: true, color: '#38bdf8', hex: '#0284c7' }
+      ];
 
       try {
         const nowMs = Date.now() - (2 * 60 * 60 * 1000);
@@ -1142,7 +1159,23 @@
             }
           });
         }
-
+        basketEvents.forEach(function(b) {
+          const evTs = new Date(b.dateIso).getTime() || 0;
+          if (b.hScore !== '' && b.aScore !== '' && !seenPast[b.id]) {
+            seenPast[b.id] = true;
+            pastList.push({
+              id: b.id, ts: evTs, dateIso: b.dateIso, hName: b.hName, aName: b.aName,
+              hScore: b.hScore, aScore: b.aScore, isLive: false, clock: '',
+              compName: b.comp, sport: b.sport, isNat: b.isNat, color: b.color, hex: b.hex
+            });
+          } else if (evTs >= nowMs && evTs <= seasonEndMs && !seenNext[b.id]) {
+            seenNext[b.id] = true;
+            nextList.push({
+              id: b.id, ts: evTs, dateIso: b.dateIso, hName: b.hName, aName: b.aName,
+              compName: b.comp, sport: b.sport, isNat: b.isNat, color: b.color, hex: b.hex
+            });
+          }
+        });
         pastList.sort(function(a, b) { return b.ts - a.ts; });
         nextList.sort(function(a, b) { return a.ts - b.ts; });
 
