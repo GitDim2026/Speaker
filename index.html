@@ -80,7 +80,7 @@
 </head>
 <body>
   <div id="splashScreen" style="position:fixed; inset:0; background:#000000; display:flex; align-items:center; justify-content:center; z-index:99999; transition:opacity 0.5s ease;">
-    <img src="logo.png" alt="Salonicup Dimspeakers" style="width:270px; max-width:75vw; height:auto; border-radius:42px; box-shadow:0 0 40px rgba(34,197,94,0.25);">
+    <img src="logo.png" alt="Salonicup Dimspeakers" style="width:92vw; max-width:460px; max-height:85vh; object-fit:contain; border-radius:28px; box-shadow:0 0 50px rgba(34,197,94,0.3);">
   </div>
   <script>
     setTimeout(function() {
@@ -114,6 +114,7 @@
       <button id="tab-stats" style="flex:0 0 auto;" onclick="switchTab('stats')">📊 Διαγράμματα</button>
       <button id="tab-add" style="flex:0 0 auto;" onclick="switchTab('add')">+ Καταγραφή</button>
       <button id="tab-team" style="flex:0 0 auto;" onclick="switchTab('team')">Υπόλοιποι</button>
+	        <button id="tab-sports" style="flex:0 0 auto;" onclick="switchTab('sports'); loadAekGreece();">🦅 ΑΕΚ & 🇬🇷 Εθνική</button>
       <button id="tab-finance" style="flex:0 0 auto;" onclick="switchTab('finance')">Ταμείο €</button>
     </nav>
     <main>
@@ -266,6 +267,24 @@
           </div>
 
           <button class="btn-green" onclick="saveAllFromMainForm()">Αποθήκευση</button>
+        </div>
+      </section>
+	        <section id="view-sports" class="hidden">
+        <div class="card" style="border-color:#facc15;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="color:#facc15; margin:0;">🦅 ΑΕΚ & 🇬🇷 Εθνική Ελλάδος</h2>
+            <button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadAekGreece(true)">🔄 Ανανέωση</button>
+          </div>
+          <div id="aekGreeceBox"></div>
+        </div>
+      </section>
+	        <section id="view-sports" class="hidden">
+        <div class="card" style="border-color:#facc15;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="color:#facc15; margin:0;">🦅 ΑΕΚ & 🇬🇷 Εθνική Ελλάδος</h2>
+            <button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadAekGreece(true)">🔄 Ανανέωση</button>
+          </div>
+          <div id="aekGreeceBox"></div>
         </div>
       </section>
     </main>
@@ -457,7 +476,7 @@
       document.getElementById('totalEur').value = (sum===1 ? 20 : (sum===2 ? 35 : (sum>=3 ? 50+(sum-3)*15 : 0))) + ext;
     }
    function switchTab(tab) {
-  ['next','stats','cal','finance','team','add'].forEach(t => { document.getElementById('view-'+t).classList.add('hidden'); document.getElementById('tab-'+t).classList.remove('active'); });
+      ['next', 'stats', 'cal', 'finance', 'team', 'add', 'sports'].forEach(t => { document.getElementById('view-' + t).classList.add('hidden'); document.getElementById('tab-' + t).classList.remove('active'); });
   document.getElementById('view-'+tab).classList.remove('hidden'); document.getElementById('tab-'+tab).classList.add('active');
   if (tab==='cal') renderCalendar();
   if (tab==='next') loadWhatsNext(false);
@@ -960,6 +979,50 @@
 		renderMyNextMatchesBox();
       } catch (err) {
         mBox.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
+      }
+    }
+	    let aekGreeceLoaded = false;
+    async function loadAekGreece(force = false) {
+      if (aekGreeceLoaded && !force) return;
+      const box = document.getElementById('aekGreeceBox');
+      if (!box) return;
+      box.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση τελευταίων αποτελεσμάτων ΑΕΚ & Εθνικής...</p>';
+
+      var s = String.fromCharCode(47);
+      const API = 'https:' + s + s + 'thesportsdb.com' + s + 'api' + s + 'v1' + s + 'json' + s + '3' + s + 'eventslast.php?id=';
+
+      const sections = [
+        { title: '🦅 ΑΕΚ — Ποδόσφαιρο', id: '134337', color: '#facc15', hex: '#eab308' },
+        { title: '🏀 ΑΕΚ — Μπάσκετ', id: '136341', color: '#fbbf24', hex: '#d97706' },
+        { title: '🇬🇷 Εθνική Ελλάδος — Ποδόσφαιρο', id: '133906', color: '#60a5fa', hex: '#3b82f6' },
+        { title: '🏀 Εθνική Ελλάδος — Μπάσκετ', id: '136463', color: '#38bdf8', hex: '#0284c7' }
+      ];
+
+      try {
+        let html = '';
+        for (let i = 0; i < sections.length; i++) {
+          const sec = sections[i];
+          const res = await fetch(API + sec.id).then(r => r.json()).catch(() => ({ results: [] }));
+          const evs = (res && Array.isArray(res.results)) ? res.results : [];
+          if (evs.length > 0) {
+            const rows = evs.map(function(e) {
+              const dParts = String(e.dateEvent || '').split('-');
+              const dGr = dParts.length === 3 ? (dParts[2] + '/' + dParts[1] + '/' + dParts[0]) : (e.dateEvent || '');
+              const sc = (e.intHomeScore !== null && e.intAwayScore !== null) ? (e.intHomeScore + ' – ' + e.intAwayScore) : '-';
+              const league = e.strLeague || '';
+              return '<div class="row-item" style="border-left:3px solid ' + sec.hex + '; display:grid; grid-template-columns: 86px 1fr auto; align-items:center; gap:8px; padding:8px 10px;">' +
+                '<span class="sub" style="font-size:12px;">📅 ' + dGr + '</span>' +
+                '<span style="font-size:14px;"><b>' + e.strHomeTeam + '</b> – <b>' + e.strAwayTeam + '</b><br><span class="sub" style="font-size:11px;">' + league + '</span></span>' +
+                '<span style="background:#065f46; color:#fff; padding:3px 8px; border-radius:6px; font-size:14px; font-weight:800;">' + sc + '</span>' +
+              '</div>';
+            }).join('');
+            html += '<div style="margin-bottom:16px;"><strong style="color:' + sec.color + '; font-size:15px; display:block; margin-bottom:6px; border-left:3px solid ' + sec.hex + '; padding-left:8px;">' + sec.title + '</strong>' + rows + '</div>';
+          }
+        }
+        box.innerHTML = html || '<p class="sub">Δεν βρέθηκαν πρόσφατα αποτελέσματα.</p>';
+        aekGreeceLoaded = true;
+      } catch (err) {
+        box.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
       }
     }
   </script>
