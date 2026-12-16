@@ -270,12 +270,36 @@
         </div>
       </section>
       <section id="view-sports" class="hidden">
-        <div class="card" style="border-color:#facc15;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h2 style="color:#facc15; margin:0;">Last News!! — ΑΕΚ & Εθνική Ελλάδος</h2>
-            <button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadAekGreece(true)">🔄 Ανανέωση</button>
+        <style>
+          main:has(#view-sports:not(.hidden)) {
+            max-width: 1380px !important;
+          }
+          #lastNewsWrapper {
+            display: grid;
+            grid-template-columns: 1.25fr 0.95fr;
+            gap: 18px;
+            align-items: start;
+            width: 100%;
+          }
+          @media (max-width: 960px) {
+            #lastNewsWrapper {
+              grid-template-columns: 1fr;
+            }
+          }
+        </style>
+        <div id="lastNewsWrapper">
+          <div class="card" style="border-color:#facc15;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h2 style="color:#facc15; margin:0;">Last News!!</h2>
+              <button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadAekGreece(true)">🔄 Ανανέωση</button>
+            </div>
+            <div id="aekGreeceBox"></div>
           </div>
-          <div id="aekGreeceBox"></div>
+
+          <div class="card" style="border-color:#38bdf8;">
+            <h2 style="color:#38bdf8; margin:0 0 12px 0;">⏳ Επόμενοι Αγώνες (30 Ημέρες)</h2>
+            <div id="upcomingSportsBox"></div>
+          </div>
         </div>
       </section>
     </main>
@@ -1005,9 +1029,11 @@
     async function loadAekGreece(force = false, silent = false) {
       if (aekGreeceLoaded && !force) return;
       const box = document.getElementById('aekGreeceBox');
+      const upBox = document.getElementById('upcomingSportsBox');
       if (!box) return;
       if (!silent) {
-        box.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση επόμενων αγώνων & LIVE αποτελεσμάτων...</p>';
+        box.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Φόρτωση αποτελεσμάτων...</p>';
+        if (upBox) upBox.innerHTML = '<p class="sub" style="color:#38bdf8;">⏳ Φόρτωση επόμενων αγώνων...</p>';
       }
 
       var s = String.fromCharCode(47);
@@ -1019,8 +1045,11 @@
           color: '#facc15', hex: '#eab308',
           urls: [
             { url: ESPN + 'soccer' + s + 'gre.1' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Super League' },
+            { url: ESPN + 'soccer' + s + 'gre.1' + s + 'teams' + s + '887' + s + 'schedule?fixture=true', comp: 'Super League' },
             { url: ESPN + 'soccer' + s + 'uefa.champions' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Champions League' },
-            { url: ESPN + 'soccer' + s + 'gre.cup' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Κύπελλο Ελλάδος' }
+            { url: ESPN + 'soccer' + s + 'uefa.champions' + s + 'teams' + s + '887' + s + 'schedule?fixture=true', comp: 'Champions League' },
+            { url: ESPN + 'soccer' + s + 'gre.cup' + s + 'teams' + s + '887' + s + 'schedule', comp: 'Κύπελλο Ελλάδος' },
+            { url: ESPN + 'soccer' + s + 'gre.cup' + s + 'teams' + s + '887' + s + 'schedule?fixture=true', comp: 'Κύπελλο Ελλάδος' }
           ]
         },
         {
@@ -1028,8 +1057,11 @@
           color: '#60a5fa', hex: '#3b82f6',
           urls: [
             { url: ESPN + 'soccer' + s + 'fifa.worldq.uefa' + s + 'teams' + s + '467' + s + 'schedule', comp: 'Προκρ. Μουντιάλ' },
+            { url: ESPN + 'soccer' + s + 'fifa.worldq.uefa' + s + 'teams' + s + '467' + s + 'schedule?fixture=true', comp: 'Προκρ. Μουντιάλ' },
             { url: ESPN + 'soccer' + s + 'uefa.nations' + s + 'teams' + s + '467' + s + 'schedule', comp: 'Nations League' },
-            { url: ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '467' + s + 'schedule', comp: 'Φιλικό' }
+            { url: ESPN + 'soccer' + s + 'uefa.nations' + s + 'teams' + s + '467' + s + 'schedule?fixture=true', comp: 'Nations League' },
+            { url: ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '467' + s + 'schedule', comp: 'Φιλικό' },
+            { url: ESPN + 'soccer' + s + 'fifa.friendly' + s + 'teams' + s + '467' + s + 'schedule?fixture=true', comp: 'Φιλικό' }
           ]
         },
         {
@@ -1044,8 +1076,8 @@
       ];
 
       try {
-        const nowMs = Date.now();
-        const oneMonthMs = nowMs + (31 * 24 * 60 * 60 * 1000);
+        const nowMs = Date.now() - (2 * 60 * 60 * 1000);
+        const oneMonthMs = Date.now() + (32 * 24 * 60 * 60 * 1000);
         const upcomingAll = [];
         const seenUpcoming = {};
         let fullHtml = '';
@@ -1147,27 +1179,29 @@
           }
         }
 
-        let upcomingHtml = '';
         upcomingAll.sort(function(a, b) { return a.ts - b.ts; });
-        if (upcomingAll.length > 0) {
-          const upRows = upcomingAll.map(function(u) {
-            const dt = new Date(u.dateIso);
-            const dGr = !isNaN(dt.getTime())
-              ? dt.toLocaleDateString('el-GR', { weekday: 'short', day: '2-digit', month: '2-digit' })
-              : '';
-            const tGr = !isNaN(dt.getTime())
-              ? dt.toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: false })
-              : '';
-            return '<div class="row-item" style="border-left:3px solid ' + u.hex + '; background:rgba(56,189,248,0.07); display:grid; grid-template-columns: 125px 1fr auto; align-items:center; gap:8px; padding:8px 10px;">' +
-              '<span style="font-size:12px; color:#38bdf8; font-weight:700;">🗓️ ' + dGr + ' • ' + tGr + '</span>' +
-              '<span style="font-size:14px;"><b>' + u.hName + '</b> – <b>' + u.aName + '</b></span>' +
-              '<span class="pill-cat" style="background:rgba(255,255,255,0.08); color:' + u.color + '; font-size:11px; font-weight:700; padding:3px 7px;">' + u.compName + '</span>' +
-            '</div>';
-          }).join('');
-          upcomingHtml = '<div style="margin-bottom:18px; padding:10px; border:1px solid rgba(56,189,248,0.35); border-radius:10px; background:rgba(15,23,42,0.6);"><strong style="color:#38bdf8; font-size:15px; display:block; margin-bottom:8px;">⏳ Επόμενοι Αγώνες (Επόμενες 30 Ημέρες)</strong>' + upRows + '</div>';
+        if (upBox) {
+          if (upcomingAll.length > 0) {
+            upBox.innerHTML = upcomingAll.map(function(u) {
+              const dt = new Date(u.dateIso);
+              const dGr = !isNaN(dt.getTime())
+                ? dt.toLocaleDateString('el-GR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+                : '';
+              const tGr = !isNaN(dt.getTime())
+                ? dt.toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: false })
+                : '';
+              return '<div class="row-item" style="border-left:3px solid ' + u.hex + '; background:rgba(56,189,248,0.07); display:grid; grid-template-columns: 120px 1fr auto; align-items:center; gap:8px; padding:8px 10px;">' +
+                '<span style="font-size:12px; color:#38bdf8; font-weight:700;">🗓️ ' + dGr + ' • ' + tGr + '</span>' +
+                '<span style="font-size:14px;"><b>' + u.hName + '</b> – <b>' + u.aName + '</b></span>' +
+                '<span class="pill-cat" style="background:rgba(255,255,255,0.08); color:' + u.color + '; font-size:11px; font-weight:700; padding:3px 7px;">' + u.compName + '</span>' +
+              '</div>';
+            }).join('');
+          } else {
+            upBox.innerHTML = '<p class="sub">Δεν υπάρχουν προγραμματισμένοι αγώνες τις επόμενες 30 ημέρες.</p>';
+          }
         }
 
-        box.innerHTML = (upcomingHtml + fullHtml) || '<p class="sub">Δεν βρέθηκαν αγώνες για την τρέχουσα σεζόν.</p>';
+        box.innerHTML = fullHtml || '<p class="sub">Δεν βρέθηκαν αγώνες για την τρέχουσα σεζόν.</p>';
         aekGreeceLoaded = true;
       } catch (err) {
         box.innerHTML = '<p class="sub" style="color:#fb7185;">⚠️ Σφάλμα σύνδεσης. Πάτα 🔄 Ανανέωση.</p>';
