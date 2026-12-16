@@ -559,7 +559,7 @@
 
     function applySalonicAppSelection() {
       let c = {liga:0,master:0,trophy:0,fantasy:0,legends:0}, f = {3:0,4:0,5:0}, n = [];
-      parsedSalo</head>nicAppMatches.forEach((m, idx) => { if (document.getElementById('ocr-chk-'+idx)?.checked) { c[m.cat]++; if (m.field) f[m.field]++; n.push(m.text); } });
+   parsedMalamaniaAppMatches.forEach((m, idx) => { if (document.getElementById('ocr-chk-' + idx)?.checked) { c[m.liga]++; f[m.liga] += m.fee; n.push(m.text); } });
       Object.keys(c).forEach(k => document.getElementById('c-'+k).value = c[k]);
       [3,4,5].forEach(k => document.getElementById('f-'+k).value = f[k]);
       document.getElementById('matchNotes').value = n.join(' | '); calcAuto();
@@ -585,7 +585,7 @@
       const actB = document.getElementById('tab-' + tab);
       if (actV) actV.classList.remove('hidden');
       if (actB) actB.classList.add('active');
-	        window.scrollTo(0, 0);</head>
+	        window.scrollTo(0, 0);
     }
     async function saveAllFromMainForm() {
       const mDate = document.getElementById('matchDate').value;
