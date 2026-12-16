@@ -1414,56 +1414,51 @@
       await syncFamilyCloud(true);
     }
 
-    async function deleteFamilyEvent(id) {
-      customFamilyEvents = customFamilyEvents.filter(x => x.id !== id);
-      localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
+    async function initFamilyTab() {
+      const mb = document.getElementById('myMatchesBox');
+      if (mb && !mb.children.length && typeof loadWhatsNext === 'function') {
+        await loadWhatsNext(false);
+      }
       renderFamilyTab();
-      await syncFamilyCloud(true);
+      await syncFamilyCloud(false);
+      renderFamilyTab();
     }
-
     function getMemberStyle(name) {
       return FAM_MEMBERS.find(m => m.name === name) || { name: name, icon: '👤', color: '#94a3b8', hex: '#64748b' };
     }
     function getDimitrisCheckedMatches() {
       const out = [];
       try {
-        const savedIds = JSON.parse(localStorage.getItem('salonicup_my_matches') || localStorage.getItem('mySelectedMatches') || '[]');
-        const allM = (typeof allUpcomingMatches !== 'undefined' && Array.isArray(allUpcomingMatches)) ? allUpcomingMatches : [];
-        if (allM.length && Array.isArray(savedIds) && savedIds.length) {
-          allM.forEach(m => {
-            const mid = m.id || (m.date + '_' + m.time + '_' + m.home);
-            if (savedIds.includes(mid) || savedIds.includes(m.id)) {
-              out.push({
-                id: 'sal-' + mid,
-                person: 'Δημήτρης',
-                type: 'date',
-                date: m.date || m.dateIso?.slice(0, 10) || '',
-                day: m.day || '',
-                time: (m.time || '00:00').slice(0, 5),
-                title: '⚽ ' + (m.home || '') + ' – ' + (m.away || '') + (m.field ? ' (' + m.field + ')' : ''),
-                isMatch: true
-              });
-            }
-          });
-        }
-        if (!out.length) {
-          document.querySelectorAll('#myMatchesBox .row-item').forEach((row, idx) => {
-            const txt = (row.innerText || '').replace(/\s+/g, ' ').trim();
+        const box = document.getElementById('myMatchesBox');
+        if (box) {
+          let curIso = '';
+          Array.from(box.children).forEach((el, idx) => {
+            const txt = (el.innerText || '').replace(/\s+/g, ' ').trim();
             const dMatch = txt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+            if (dMatch && !txt.match(/\d{2}:\d{2}/)) {
+              curIso = dMatch[3] + '-' + dMatch[2] + '-' + dMatch[1];
+              return;
+            }
             const tMatch = txt.match(/(\d{2}:\d{2})/);
-            if (dMatch && tMatch) {
-              const iso = dMatch[3] + '-' + dMatch[2] + '-' + dMatch[1];
-              const clean = txt.replace(dMatch[0], '').replace(tMatch[0], '').replace(/^[•\-\s]+/, '').trim();
-              out.push({
-                id: 'sal-dom-' + idx,
-                person: 'Δημήτρης',
-                type: 'date',
-                date: iso,
-                day: '',
-                time: tMatch[1],
-                title: '⚽ ' + clean,
-                isMatch: true
-              });
+            if (tMatch) {
+              const iso = dMatch ? (dMatch[3] + '-' + dMatch[2] + '-' + dMatch[1]) : curIso;
+              if (iso) {
+                const clean = txt
+                  .replace(dMatch ? dMatch[0] : '', '')
+                  .replace(tMatch[0], '')
+                  .replace(/^[•\-\s]+/, '')
+                  .trim();
+                out.push({
+                  id: 'sal-dom-' + idx,
+                  person: 'Δημήτρης',
+                  type: 'date',
+                  date: iso,
+                  day: '',
+                  time: tMatch[1],
+                  title: '⚽ ' + clean,
+                  isMatch: true
+                });
+              }
             }
           });
         }
