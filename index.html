@@ -488,14 +488,12 @@
       box.classList.remove('hidden');
       list.innerHTML = '<p class="sub" style="color:#fbbf24;">⏳ Διαβάζω το screenshot... (5-10 δευτ.)</p>';
       try {
-        const res = await Tesseract.recognize(cleanBlob, 'ell+eng', { tessedit_pageseg_mode: 6 });
+        const res = await Tesseract.recognize(file, 'ell+eng');
         const txt = res.data.text || '';
-        document.getElementById('smartText').value = txt;
-        parseSalonicAppCopyPaste(txt);
-      const res = await Tesseract.recognize(file, 'ell+eng');
-      event.target.value = '';
-    }
-
+        document.getElementById('ocrPreview').value = txt;
+      } catch (e) {
+        list.innerHTML = '<p class="sub" style="color:#fb7185;">❌ Σφάλμα ανάγνωσης εικόνας.</p>';
+      }
     function parseSalonicAppCopyPaste(text) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
       parsedSalonicAppMatches = []; let cat = 'liga';
