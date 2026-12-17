@@ -1444,7 +1444,7 @@ async function syncFamilyCloud(saveMode) {
       const type = document.getElementById('famType').value;
       const dateVal = document.getElementById('famDate').value;
       const dayVal = document.getElementById('famDay').value;
-      const timeVal = document.getElementById('famTime').value || '00:00';<button ...>➕ Προσθήκη Συμβάντος</button>
+  const timeVal = document.getElementById('famTime').value || '00:00';
       const titleVal = (document.getElementById('famTitle').value || '').trim();
       if (!titleVal) { alert('Γράψε έναν τίτλο (π.χ. Οδοντίατρος)'); return; }
       if (type === 'date' && !dateVal) { alert('Επίλεξε ημερομηνία'); return; }
