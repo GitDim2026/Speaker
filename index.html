@@ -797,7 +797,7 @@
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const scale = img.width < 1200 ? 2 : 1.5;
+          const scale = img.width < 1200 ? 2.5 : 1.8;
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
@@ -806,9 +806,9 @@
           const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const d = imgData.data;
           for (let i = 0; i < d.length; i += 4) {
-            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            const inv = 255 - lum;
-            d[i] = d[i + 1] = d[i + 2] = inv;
+            const peak = Math.max(d[i], d[i + 1], d[i + 2]);
+            const val = peak > 85 ? 0 : 255;
+            d[i] = d[i + 1] = d[i + 2] = val;
           }
           ctx.putImageData(imgData, 0, 0);
           canvas.toBlob((blob) => resolve(blob || file), 'image/png');
