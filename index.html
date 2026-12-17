@@ -793,23 +793,23 @@
       return String(str || '').toLowerCase().replace(/[^a-zα-ωάέήίόύώ0-9]/g, '');
     }
 
-    function preprocessRefsImage(file) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const scale = img.width < 1200 ? 2 : 1.5;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.filter = 'contrast(145%) brightness(115%)';
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob((blob) => resolve(blob || file), 'image/png');
-        };
-        img.onerror = () => resolve(file);
-        img.src = URL.createObjectURL(file);
-      });
-    }
+function preprocessRefsImage(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = img.width < 1200 ? 2 : 1.5;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.filter = 'grayscale(100%) invert(100%) contrast(160%) brightness(105%)';
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => resolve(blob || file), 'image/png');
+    };
+    img.onerror = () => resolve(file);
+    img.src = URL.createObjectURL(file);
+  });
+}
 	    async function handleRefsPhoto(input) {
       if (!input.files || !input.files[0]) return;
       const mBox = document.getElementById('nextMatchesBox');
@@ -862,85 +862,12 @@
             if (k.startsWith(imgIsoDate + '_')) delete savedRefsMap[k];
           });
         }
+      const knownRefs = ['Σταμάτης', 'Τζαχόλλι', 'Ντάφυ', 'Φρειδερίκος'];
+      const usedDomIdx = new Set();
 
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          if (line.match(/ΟΡΙΣΜΟΙ|ΔΙΑΙΤΗΤΗΣ|ΩΡΑ\s+ΑΓΩΝΑΣ|ΑΓΩΝΕΣ|ΔΕΚΕΜΒΡ|ΙΑΝΟΥΑΡ|ΦΕΒΡΟΥΑΡ|ΜΑΡΤ|ΑΠΡΙΛ|ΜΑΙ|ΙΟΥΝ|ΙΟΥΛ|ΑΥΓΟΥΣΤ|ΣΕΠΤΕΜΒΡ|ΟΚΤΩΒΡ|ΝΟΕΜΒΡ/i)) continue;
-
-          const hasInlineTime = /^\s*\d{1,2}[:.]\d{2}/.test(line);
-          const hasDash = /[-–—=~_]/.test(line);
-          if (!hasInlineTime && !hasDash) continue;
-
-          let matchText = line;
-          if (/[-–—=~_]\s*$/.test(matchText) && i + 1 < lines.length) {
-            matchText = matchText + ' ' + lines[i + 1];
-          }
-
-          let refName = '';
-          let teamsArea = matchText;
-
-          // Α. Έλεγχος Πίνακα 1-γραμμής (π.χ. "19:15 | Grand Canaries - Partaliakos | 3 | Σταμάτης")
-          if (matchText.includes('|')) {
-            const pipeParts = matchText.split('|').map(p => p.trim()).filter(Boolean);
-            if (pipeParts.length >= 2) {
-              const lastCand = pipeParts[pipeParts.length - 1]
-                .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
-                .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
-                .trim();
-              const w = lastCand.split(/\s+/).filter(x => x.length >= 3 && !x.match(/^(ΓΗΠΕΔΟ|League|Salonicup|Master|Super|Fantasy|Liga|ΟΕ|τα)$/i));
-              if (w.length) {
-                refName = w[w.length - 1];
-                teamsArea = pipeParts.slice(0, -1).join(' ');
-              }
-            }
-          }
-
-          // Αν δεν υπήρχαν "|", πάρε το τελευταίο όνομα δεξιά μετά τον αριθμό γηπέδου (π.χ. "... 3 Σταμάτης")
-          if (!refName) {
-            const tailMatch = matchText.match(/(?:\b[1-9]\b|[|])\s*([Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z]{3,})\s*$/);
-            if (tailMatch) {
-              refName = tailMatch[1];
-              teamsArea = matchText.slice(0, matchText.lastIndexOf(tailMatch[0]));
-            }
-          }
-
-          const cleanMatch = teamsArea
-            .replace(/^\s*\d{1,2}[:.]\d{2}\s*[|•\-–—=~_]?\s*/, '')
-            .replace(/\b[1-9]\b\s*$/, '')
-            .trim();
-
-          let teamsSplit = cleanMatch.split(/\s*[-–—=~_]+\s*/).filter(Boolean);
-          if (teamsSplit.length < 2) {
-            teamsSplit = cleanMatch.split(/\s*\|\s*/).filter(Boolean);
-          }
-          if (teamsSplit.length < 2) continue;
-
-          const t1 = normTeamKey(teamsSplit[0]).slice(0, 5);
-          const t2 = normTeamKey(teamsSplit[1]).slice(0, 5);
-          if (t1.length < 2 || t2.length < 2) continue;
-
-          // Β. Αν δεν βρέθηκε στην ίδια γραμμή, ψάξε στις επόμενες γραμμές (κάρτα Πέμπτης)
-          if (!refName) {
-            for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
-              const nl = lines[j];
-              if (nl.match(/[-–—]/) && !nl.includes('|') && !nl.match(/ΓΗΠΕΔΟ/i)) break;
-              if (nl.includes('|') || nl.match(/ΓΗΠΕΔΟ/i)) {
-                const parts = nl.split('|').map(p => p.trim()).filter(Boolean);
-                const cand = parts[parts.length - 1]
-                  .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
-                  .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
-                  .trim();
-                const w = cand.split(/\s+/).filter(x => x.length >= 3 && !x.match(/^(ΓΗΠΕΔΟ|League|Salonicup|Master|Super|Fantasy|Liga|ΟΕ|τα)$/i));
-                if (w.length) { refName = w[w.length - 1]; break; }
-                if (j + 1 < lines.length) {
-                  const nextW = lines[j + 1].replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '').trim().split(/\s+/).filter(x => x.length >= 3);
-                  if (nextW.length === 1) { refName = nextW[0]; break; }
-                }
-              }
-            }
-          }
-
-          if (!refName || refName.length < 3) continue;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.match(/ΟΡΙΣΜΟΙ|ΔΙΑΙΤΗΤΩΝ|ΔΕΥΤΕΡΑ|ΤΡΙΤΗ|ΤΕΤΑΡΤΗ|ΠΕΜΠΤΗ|ΠΑΡΑΣΚΕΥΗ|ΣΑΒΒΑΤΟ|ΚΥΡΙΑΚΗ|ΑΓΩΝΑΣ|ΓΗΠΕΔΟ|ΑΓΩΝΕΣ/i)) continue;
 
         let tm = '';
         const timeMatch = line.match(/\b([01]?\d|2[0-3])[:.;]([0-5]\d)\b/);
@@ -948,20 +875,90 @@
           tm = timeMatch[1].padStart(2, '0') + ':' + timeMatch[2];
         }
 
-        if (!imgIsoDate) {
-          const anyMatch = domMatches.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2));
-          if (anyMatch) imgIsoDate = anyMatch.iso;
-          else if (domMatches.length > 0) imgIsoDate = domMatches[0].iso;
+        let refName = '';
+        let teamsArea = '';
+
+        // Περίπτωση Α: Γραμμή πίνακα που ξεκινά με ώρα (π.χ. "19:15 | Grand Canaries - Partaliakos | 3 | Σταμάτης")
+        if (tm && /^\s*\d{1,2}[:.;]\d{2}/.test(line)) {
+          const afterTime = line.replace(/^\s*\d{1,2}[:.;]\d{2}\s*[|lI]?\s*/, '').trim();
+          // Βρες γνωστό διαιτητή ή την τελευταία λέξη της γραμμής
+          const kRef = knownRefs.find(r => afterTime.toLowerCase().includes(r.toLowerCase()));
+          if (kRef) {
+            refName = kRef;
+            teamsArea = afterTime.slice(0, afterTime.toLowerCase().lastIndexOf(kRef.toLowerCase()));
+          } else {
+            const tail = afterTime.match(/(?:[|lI]\s*)?(?:\b[1-9]\b\s*[|lI]?\s*)?([Α-Ωα-ωΆ-Ώά-ώϊϋΐΰA-Za-z]{3,})\s*$/);
+            if (tail) {
+              refName = tail[1];
+              teamsArea = afterTime.slice(0, afterTime.lastIndexOf(tail[0]));
+            }
+          }
+          teamsArea = teamsArea.replace(/[|lI]\s*\b[1-9]\b\s*[|lI]?.*$/, '').replace(/\b[1-9]\b\s*$/, '').trim();
+        }
+        // Περίπτωση Β: Κάρτα 3-γραμμών (Πέμπτη: Ομάδα1 - Ομάδα2 και κάτω ΓΗΠΕΔΟ 4 | Σταμάτης)
+        else if (/[-–—]/.test(line) && !/ΓΗΠΕΔΟ|League|Salonicup|Master|Trophy|Fantasy|Legends/i.test(line)) {
+          let blockText = line;
+          for (let j = i + 1; j <= Math.min(i + 3, lines.length - 1); j++) {
+            blockText += ' ' + lines[j];
+            if (!tm) {
+              const tSub = lines[j].match(/\b([01]?\d|2[0-3])[:.;]([0-5]\d)\b/);
+              if (tSub) tm = tSub[1].padStart(2, '0') + ':' + tSub[2];
+            }
+            const kRef = knownRefs.find(r => lines[j].toLowerCase().includes(r.toLowerCase()));
+            if (kRef) { refName = kRef; break; }
+            if (lines[j].includes('|')) {
+              const parts = lines[j].split('|').map(p => p.trim()).filter(Boolean);
+              const last = parts[parts.length - 1] || '';
+              const w = last.replace(/[^Α-Ωα-ωΆ-Ώά-ώϊϋΐΰA-Za-z\s]/g, '').trim().split(/\s+/).filter(x => x.length >= 3);
+              if (w.length) { refName = w[w.length - 1]; break; }
+            }
+          }
+          teamsArea = line.replace(/^\s*\d{1,2}[:.;]\d{2}\s*[|lI]?\s*/, '').trim();
         }
 
-        const sameDayDom = imgIsoDate ? domMatches.filter(dm => dm.iso === imgIsoDate) : [];
-        const foundDom = sameDayDom.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2));
-        if (foundDom && !tm) tm = foundDom.time;
+        if (!refName || refName.length < 3 || !teamsArea) continue;
+        refName = refName.charAt(0).toUpperCase() + refName.slice(1).toLowerCase();
 
-        const datePrefix = imgIsoDate ? (imgIsoDate + '_') : '';
-        if (!datePrefix) continue;
-        const key = datePrefix + (tm || 'any') + '_' + t1 + '_' + t2;
-        savedRefsMap[key] = refName;
+        // Καθαρισμός ομάδων σε 2 κλειδιά (t1, t2)
+        const dashSplit = teamsArea.split(/\s*[-–—]\s*/).filter(Boolean);
+        let t1 = '', t2 = '';
+        if (dashSplit.length >= 2) {
+          t1 = normTeamKey(dashSplit[0]).slice(0, 5);
+          t2 = normTeamKey(dashSplit[1]).slice(0, 5);
+        } else {
+          const allNorm = normTeamKey(teamsArea);
+          if (allNorm.length < 5) continue;
+          t1 = allNorm.slice(0, 5);
+          t2 = allNorm.slice(-5);
+        }
+        if (t1.length < 3) continue;
+
+        if (!imgIsoDate && domMatches.length > 0) {
+          const anyMatch = domMatches.find(dm => dm.norm.includes(t1) || (t2.length >= 3 && dm.norm.includes(t2)));
+          imgIsoDate = anyMatch ? anyMatch.iso : domMatches[0].iso;
+        }
+        if (!imgIsoDate) continue;
+
+        const sameDayDom = domMatches.filter(dm => dm.iso === imgIsoDate);
+        let foundIdx = sameDayDom.findIndex((dm, idx) => !usedDomIdx.has(idx) && (dm.norm.includes(t1) || (t2.length >= 3 && dm.norm.includes(t2))));
+        if (foundIdx === -1 && tm) {
+          foundIdx = sameDayDom.findIndex((dm, idx) => !usedDomIdx.has(idx) && dm.time === tm);
+        }
+        if (foundIdx === -1) {
+          foundIdx = sameDayDom.findIndex((dm, idx) => !usedDomIdx.has(idx));
+        }
+
+        if (foundIdx !== -1) {
+          usedDomIdx.add(foundIdx);
+          const targetDom = sameDayDom[foundIdx];
+          if (!tm) tm = targetDom.time;
+          // Αποθήκευσε με τα πραγματικά norm της σελίδας ώστε να ταιριάζει πάντα 100%
+          const key = imgIsoDate + '_' + (tm || 'any') + '_' + targetDom.norm.slice(0, 12);
+          savedRefsMap[key] = refName;
+        } else {
+          const key = imgIsoDate + '_' + (tm || 'any') + '_' + t1 + '_' + t2;
+          savedRefsMap[key] = refName;
+        }
         foundCount++;
       }
 
@@ -1177,19 +1174,21 @@ alert('✅ Βρέθηκαν: ' + foundCount + '\n\nOCR:\n' + lines.slice(0, 12).
                 ? '<span style="background:' + (st === 'Live' ? '#dc2626' : '#065f46') + '; color:#fff; padding:2px 7px; border-radius:6px; font-size:14px; font-weight:800;">' + (st === 'Live' ? '🔴 ' : '') + m.goals_team_a + '–' + m.goals_team_b + '</span>'
                 : '';
 				              const rawA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '';
-                const cleanTm = String(m.grTime || '').slice(0, 5);
-                const k1 = normTeamKey(tA).slice(0, 5);
-                const k2 = normTeamKey(tB).slice(0, 5);
-                const refsObj = (typeof savedRefsMap === 'object' && savedRefsMap !== null) ? savedRefsMap : {};
-                const dayPrefix = iso + '_' + cleanTm + '_';
-                const anyDayPrefix = iso + '_any_';
-                let foundRefName = refsObj[dayPrefix + k1 + '_' + k2] || refsObj[anyDayPrefix + k1 + '_' + k2] || '';
+        const cleanTm = String(m.grTime || '').slice(0, 5);
+        const k1 = normTeamKey(tA).slice(0, 5);
+        const k2 = normTeamKey(tB).slice(0, 5);
+        const fullNorm12 = normTeamKey(tA + tB).slice(0, 12);
+        const refsObj = (typeof savedRefsMap === 'object' && savedRefsMap !== null) ? savedRefsMap : {};
+        const dayPrefix = iso + '_' + cleanTm + '_';
+        const anyDayPrefix = iso + '_any_';
+        let foundRefName = refsObj[dayPrefix + fullNorm12] || refsObj[dayPrefix + k1 + '_' + k2] || refsObj[anyDayPrefix + k1 + '_' + k2] || '';
         if (!foundRefName) {
           const allKeys = Object.keys(refsObj);
-          const teamMatchKey = allKeys.find(k => k.startsWith(iso + '_') && ((k1.length >= 4 && k.includes(k1)) || (k2.length >= 4 && k.includes(k2))));
+          const teamMatchKey = allKeys.find(k => k.startsWith(iso + '_') && ((fullNorm12.length >= 6 && k.includes(fullNorm12)) || (k1.length >= 4 && k.includes(k1)) || (k2.length >= 4 && k.includes(k2))));
           if (teamMatchKey) {
             foundRefName = refsObj[teamMatchKey];
           }
+        }
         }                if (foundRefName) {
                   foundRefName = foundRefName.replace(/Στα[ϊι]άτης/gi, 'Σταμάτης');
                 }
