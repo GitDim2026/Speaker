@@ -143,13 +143,9 @@
 
   <div id="appScreen" class="hidden">
     <header>
-      <div><h1 style="font-size:16px;">✦ SaloniCup</h1><p class="sub">Live Πρόγραμμα & Αγώνες</p></div>
-      <div style="text-align:right;">
-        <div style="color:#10b981; font-weight:800; font-size:15px; letter-spacing:0.3px;">KariotelloMpompolakiaApp</div>
-        <span id="statusBadge" class="badge">● Online</span>
-      </div>
+      <div><h1>✦ KariotelloMpompolakiaApp</h1><p class="sub">Live Πρόγραμμα & Αγώνες</p></div>
+      <div style="display:flex; gap:8px; align-items:center;"><span id="statusBadge" class="badge">● Online</span></div>
     </header>
-
     <nav style="display:flex; justify-content:center; gap:8px; padding:8px; background:#1e293b; border-bottom:1px solid #334155; position:sticky; top:62px; z-index:10; overflow-x:auto;">
       <button id="tab-family" class="active" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('family'); initFamilyTab();">👨‍👩‍👧‍👦 Πρόγραμμα</button>
       <button id="tab-next" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('next')">🔥 What's Next!!!</button>
@@ -1408,21 +1404,32 @@
       document.getElementById('famDayWrap').classList.toggle('hidden', t === 'date');
     }
 
-    async function syncFamilyCloud(saveMode) {
-      if (typeof db === 'undefined') return;
-      try {
-        if (saveMode) {
-          await db.from('app_state').upsert({ id: 'family_schedule', data: customFamilyEvents, updated_at: new Date().toISOString() });
+async function syncFamilyCloud(saveMode) {
+  if (typeof db === 'undefined') return;
+  try {
+    if (saveMode) {
+      const payload = { weekly: BASE_FAMILY_WEEKLY, custom: customFamilyEvents };
+      await db.from('app_state').upsert({ id: 'family_schedule', data: payload, updated_at: new Date().toISOString() });
+    } else {
+      const res = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
+      if (res && res.data && res.data.data) {
+        const d = res.data.data;
+        if (Array.isArray(d)) {
+          customFamilyEvents = d;
         } else {
-          const res = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
-          if (res && res.data && Array.isArray(res.data.data)) {
-            customFamilyEvents = res.data.data;
-            localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
+          if (Array.isArray(d.weekly) && d.weekly.length) {
+            BASE_FAMILY_WEEKLY = d.weekly;
+            localStorage.setItem('salonicup_base_weekly', JSON.stringify(BASE_FAMILY_WEEKLY));
+          }
+          if (Array.isArray(d.custom)) {
+            customFamilyEvents = d.custom;
           }
         }
-      } catch (e) {}
+        localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
+      }
     }
-
+  } catch (e) {}
+}
     async function initFamilyTab() {
       const mb = document.getElementById('myMatchesBox');
       if (mb && !mb.children.length && typeof loadWhatsNext === 'function') {
@@ -1437,7 +1444,7 @@
       const type = document.getElementById('famType').value;
       const dateVal = document.getElementById('famDate').value;
       const dayVal = document.getElementById('famDay').value;
-      const timeVal = document.getElementById('famTime').value || '00:00';
+      const timeVal = document.getElementById('famTime').value || '00:00';<button ...>➕ Προσθήκη Συμβάντος</button>
       const titleVal = (document.getElementById('famTitle').value || '').trim();
       if (!titleVal) { alert('Γράψε έναν τίτλο (π.χ. Οδοντίατρος)'); return; }
       if (type === 'date' && !dateVal) { alert('Επίλεξε ημερομηνία'); return; }
