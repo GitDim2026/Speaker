@@ -314,11 +314,14 @@
           @media (max-width: 760px) { .fam-top-grid, .fam-members-grid { grid-template-columns: 1fr; } }
         </style>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <h2 style="color:#f8fafc; margin:0;">👨‍👩‍👧‍👦 Οικογενειακό Πρόγραμμα</h2>
-          <button class="btn-sm" style="background:#10b981; color:#fff; font-weight:800; padding:9px 16px; font-size:14px;" onclick="toggleFamForm()">➕ Προσθήκη Συμβάντος</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2 style="color:#34d399; margin:0;">👨‍👩‍👧‍👦 Οικογενειακό Πρόγραμμα</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="file" id="famExcelInput" accept=".xlsx,.xls" style="display:none;" onchange="importFamilyExcel(this)">
+          <button class="btn-sm" style="background:#0284c7; color:#fff; font-weight:800; padding:9px 14px;" onclick="document.getElementById('famExcelInput').click()">📥 Excel</button>
+          <button class="btn-sm" style="background:#10b981; color:#fff; font-weight:800; padding:9px 16px;" onclick="toggleFamForm()">➕ Προσθήκη Συμβάντος</button>
         </div>
-
+      </div>
         <div id="famAddForm" class="card hidden" style="border-color:#10b981; margin-bottom:16px;">
           <h3 style="color:#34d399; margin:0 0 10px 0;">➕ Νέο Συμβάν / Ραντεβού</h3>
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; align-items:end;">
@@ -1486,7 +1489,7 @@ if (foundRefName) {
       { name: 'Τένια', icon: '👩', color: '#f472b6', hex: '#ec4899' },
       { name: 'Δημήτρης', icon: '👨', color: '#facc15', hex: '#eab308' }
     ];
-    const BASE_FAMILY_WEEKLY = [
+let BASE_FAMILY_WEEKLY = JSON.parse(localStorage.getItem('salonicup_base_weekly') || 'null') || [
       { id: 'ex-v1', person: 'Βικτώρια', day: 'ΤΡΙΤΗ', time: '15:15', title: 'ΕΚΘΕΣΗ' },
       { id: 'ex-v2', person: 'Βικτώρια', day: 'ΤΡΙΤΗ', time: '19:30', title: 'ΒΙΟΛΟΓΙΑ' },
       { id: 'ex-v3', person: 'Βικτώρια', day: 'ΤΕΤΑΡΤΗ', time: '16:00', title: 'ΦΥΣΙΚΗ' },
@@ -1521,20 +1524,139 @@ if (foundRefName) {
       document.getElementById('famDayWrap').classList.toggle('hidden', t === 'date');
     }
 
-    async function syncFamilyCloud(saveMode) {
-      if (typeof db === 'undefined') return;
-      try {
-        if (saveMode) {
-          await db.from('app_state').upsert({ id: 'family_schedule', data: customFamilyEvents, updated_at: new Date().toISOString() });
+async function syncFamilyCloud(saveMode) {
+  if (typeof db === 'undefined') return;
+  try {
+    if (saveMode) {
+      const payload = { weekly: BASE_FAMILY_WEEKLY, custom: customFamilyEvents };
+      await db.from('app_state').upsert({ id: 'family_schedule', data: payload, updated_at: new Date().toISOString() });
+    } else {
+      const res = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
+      if (res && res.data && res.data.data) {
+        const d = res.data.data;
+        if (Array.isArray(d)) {
+          customFamilyEvents = d;
         } else {
-          const res = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
-          if (res && res.data && Array.isArray(res.data.data)) {
-            customFamilyEvents = res.data.data;
-            localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
+          if (Array.isArray(d.weekly) && d.weekly.length) {
+            BASE_FAMILY_WEEKLY = d.weekly;
+            localStorage.setItem('salonicup_base_weekly', JSON.stringify(BASE_FAMILY_WEEKLY));
+          }
+          if (Array.isArray(d.custom)) {
+            customFamilyEvents = d.custom;
           }
         }
-      } catch (e) {}
+        localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
+      }
     }
+  } catch (e) {}
+}
+
+async function importFamilyExcel(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    const ws = wb.worksheets[0];
+    const grid = [];
+    ws.eachRow({ includeEmpty: true }, (row, rIdx) => {
+      const arr = [];
+      for (let c = 1; c <= Math.max(row.cellCount, 20); c++) {
+        let v = row.getCell(c).value;
+        if (v && typeof v === 'object') {
+          if (v.text) v = v.text;
+          else if (v.result !== undefined) v = v.result;
+          else if (v instanceof Date) {
+            v = String(v.getUTCHours()).padStart(2, '0') + ':' + String(v.getUTCMinutes()).padStart(2, '0');
+          }
+        }
+        arr[c] = v !== null && v !== undefined ? String(v).trim() : '';
+      }
+      grid[rIdx] = arr;
+    });
+
+    const names = ['Βικτώρια', 'Θοδωρής', 'Τένια', 'Δημήτρης'];
+    const daysSet = new Set(['ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ', 'ΚΥΡΙΑΚΗ']);
+    const parsed = [];
+    let uid = 1;
+
+    for (let r = 1; r < grid.length; r++) {
+      if (!grid[r]) continue;
+      const foundPeople = [];
+      for (let c = 1; c < grid[r].length; c++) {
+        const cell = grid[r][c];
+        const matchedName = names.find(n => cell.toLowerCase() === n.toLowerCase());
+        if (matchedName) foundPeople.push({ name: matchedName, col: c });
+      }
+      if (!foundPeople.length) continue;
+
+      const timeRow = grid[r + 1] || [];
+      const dayCols = [];
+      for (let dr = r + 2; dr <= Math.min(r + 10, grid.length - 1); dr++) {
+        if (!grid[dr]) continue;
+        for (let c = 1; c < grid[dr].length; c++) {
+          if (daysSet.has(grid[dr][c].toUpperCase()) && !dayCols.includes(c)) {
+            dayCols.push(c);
+          }
+        }
+      }
+      dayCols.sort((a, b) => a - b);
+
+      foundPeople.forEach(p => {
+        let startCol = 1;
+        let endCol = timeRow.length - 1;
+        for (let i = 0; i < dayCols.length; i++) {
+          if (dayCols[i] <= p.col) {
+            startCol = dayCols[i];
+            endCol = (i + 1 < dayCols.length) ? dayCols[i + 1] - 1 : timeRow.length - 1;
+          }
+        }
+
+        const colTimes = {};
+        for (let c = startCol + 1; c <= endCol; c++) {
+          const rawT = timeRow[c] || '';
+          const m = rawT.match(/(\d{1,2}):(\d{2})/);
+          if (m) colTimes[c] = m[1].padStart(2, '0') + ':' + m[2];
+        }
+
+        for (let dr = r + 2; dr <= Math.min(r + 10, grid.length - 1); dr++) {
+          if (!grid[dr]) continue;
+          const dayVal = (grid[dr][startCol] || '').toUpperCase();
+          if (!daysSet.has(dayVal)) continue;
+          Object.keys(colTimes).forEach(cStr => {
+            const c = Number(cStr);
+            const title = (grid[dr][c] || '').trim();
+            if (title) {
+              parsed.push({
+                id: 'xl-' + (uid++),
+                person: p.name,
+                day: dayVal,
+                time: colTimes[c],
+                title: title
+              });
+            }
+          });
+        }
+      });
+    }
+
+    if (!parsed.length) {
+      alert('⚠️ Δεν βρέθηκαν εγγραφές στο Excel. Έλεγξε τη μορφή του αρχείου.');
+      return;
+    }
+
+    BASE_FAMILY_WEEKLY = parsed;
+    localStorage.setItem('salonicup_base_weekly', JSON.stringify(BASE_FAMILY_WEEKLY));
+    renderFamilyTab();
+    await syncFamilyCloud(true);
+    alert('✅ Ενημερώθηκαν ' + parsed.length + ' δραστηριότητες από το Excel και συγχρονίστηκαν στο Live!');
+  } catch (err) {
+    alert('❌ Σφάλμα ανάγνωσης Excel: ' + err.message);
+  } finally {
+    input.value = '';
+  }
+}
 
     async function initFamilyTab() {
       renderFamilyTab();
