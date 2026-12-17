@@ -1168,13 +1168,6 @@ alert('✅ Βρέθηκαν: ' + foundCount + '\n\nOCR:\n' + lines.slice(0, 12).
           const fB = parseInt(String(b.field || b.pitch || '99').replace(/\D/g, ''), 10) || 99;
           return fA - fB;
         }).map(function(m) {
-        const items = byDate[iso].sort(function(a, b) {
-          const tCmp = String(a.grTime || '').localeCompare(String(b.grTime || ''));
-          if (tCmp !== 0) return tCmp;
-          const fA = parseInt(String(a.field || a.pitch || '99').replace(/\D/g, ''), 10) || 99;
-          const fB = parseInt(String(b.field || b.pitch || '99').replace(/\D/g, ''), 10) || 99;
-          return fA - fB;
-        }).map(function(m) {
               const lg = lgMap[m.league_id] || { name: 'Liga', color: '#34d399', hex: '#10b981' };
               const rA = rankMap[m.team_a] ? ' <span style="color:#cbd5e1; font-size:13px; font-weight:600;">(' + rankMap[m.team_a] + 'η)</span>' : '';
               const rB = rankMap[m.team_b] ? ' <span style="color:#cbd5e1; font-size:13px; font-weight:600;">(' + rankMap[m.team_b] + 'η)</span>' : '';
