@@ -822,7 +822,17 @@
     async function handleRefsPhoto(input) {
       if (!input.files || !input.files[0]) return;
       const mBox = document.getElementById('nextMatchesBox');
-      const prevHtml = mBox ? mBox.innerHTML : '';
+              // 2. Μάζεψε όλους τους αγώνες της σελίδας μαζί με την ημερομηνία τους (iso)
+        const domMatches = [];
+        document.querySelectorAll('#nextMatchesBox .day-box').forEach(dayBox => {
+          const iso = (dayBox.id || '').replace('day-box-', '');
+          dayBox.querySelectorAll('.row-item').forEach(row => {
+            const rTxt = (row.innerText || '').replace(/\s+/g, ' ').trim();
+            const tM = rTxt.match(/(\d{2}:\d{2})/);
+            if (tM) domMatches.push({ iso: iso, time: tM[1], norm: normTeamKey(rTxt) });
+          });
+        });
+	  const prevHtml = mBox ? mBox.innerHTML : '';
       if (mBox) mBox.innerHTML = '<p class="sub" style="color:#a855f7; font-weight:700;">⏳ Ανάγνωση Ορισμών Διαιτητών...</p>';
       try {
         const cleanBlob = await preprocessRefsImage(input.files[0]);
@@ -849,16 +859,6 @@
           }
         }
 
-        // 2. Μάζεψε όλους τους αγώνες της σελίδας μαζί με την ημερομηνία τους (iso)
-        const domMatches = [];
-        document.querySelectorAll('#nextMatchesBox .day-box').forEach(dayBox => {
-          const iso = (dayBox.id || '').replace('day-box-', '');
-          dayBox.querySelectorAll('.row-item').forEach(row => {
-            const rTxt = (row.innerText || '').replace(/\s+/g, ' ').trim();
-            const tM = rTxt.match(/(\d{2}:\d{2})/);
-            if (tM) domMatches.push({ iso: iso, time: tM[1], norm: normTeamKey(rTxt) });
-          });
-        });
 
         // Καθάρισε παλιούς ορισμούς της ίδιας ημερομηνίας (ή χωρίς ημερομηνία) πριν περάσεις τους νέους
         Object.keys(savedRefsMap).forEach(k => {
@@ -1140,7 +1140,6 @@
                 const k2 = normTeamKey(tB).slice(0, 5);
                 const dayPrefix = iso + '_' + cleanTm + '_';
                 let foundRefName = savedRefsMap[dayPrefix + k1 + '_' + k2] || '';
-                const dayPrefix = dateIso + '_' + cleanTm + '_';
                   const exactDayKey = allKeys.find(x => x.startsWith(dayPrefix) && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))))
                                    || allKeys.find(x => x.startsWith(dayPrefix));
                   if (exactDayKey) foundRefName = savedRefsMap[exactDayKey];
