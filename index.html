@@ -494,6 +494,7 @@
       } catch (e) {
         list.innerHTML = '<p class="sub" style="color:#fb7185;">❌ Σφάλμα ανάγνωσης εικόνας.</p>';
       }
+	  }
     function parseSalonicAppCopyPaste(text) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
       parsedSalonicAppMatches = []; let cat = 'liga';
