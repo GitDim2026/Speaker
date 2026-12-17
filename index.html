@@ -797,12 +797,14 @@ function preprocessRefsImage(file) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const scale = img.width < 1200 ? 2 : 1.5;
+      const scale = img.width < 1200 ? 2.5 : 1.5;
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
       const ctx = canvas.getContext('2d');
-      ctx.filter = 'grayscale(100%) invert(100%) contrast(160%) brightness(105%)';
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.filter = 'grayscale(100%) invert(100%) contrast(120%)';
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       canvas.toBlob((blob) => resolve(blob || file), 'image/png');
     };
@@ -1159,9 +1161,13 @@ alert('✅ Βρέθηκαν: ' + foundCount + '\n\nOCR:\n' + lines.slice(0, 12).
           mBox.innerHTML = sortedD.map(function(iso) {
             const dObj = new Date(iso + 'T12:00:00');
 			const dayMatchesArr = [];
-            const items = byDate[iso].sort(function(a, b) {
-              return String(a._grTime || '').localeCompare(String(b._grTime || ''));
-            }).map(function(m) {
+        const items = byDate[iso].sort(function(a, b) {
+          const tCmp = String(a.grTime || '').localeCompare(String(b.grTime || ''));
+          if (tCmp !== 0) return tCmp;
+          const fA = parseInt(String(a.field || a.pitch || '99').replace(/\D/g, ''), 10) || 99;
+          const fB = parseInt(String(b.field || b.pitch || '99').replace(/\D/g, ''), 10) || 99;
+          return fA - fB;
+        });
               const lg = lgMap[m.league_id] || { name: 'Liga', color: '#34d399', hex: '#10b981' };
               const rA = rankMap[m.team_a] ? ' <span style="color:#cbd5e1; font-size:13px; font-weight:600;">(' + rankMap[m.team_a] + 'η)</span>' : '';
               const rB = rankMap[m.team_b] ? ' <span style="color:#cbd5e1; font-size:13px; font-weight:600;">(' + rankMap[m.team_b] + 'η)</span>' : '';
