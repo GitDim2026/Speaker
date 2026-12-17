@@ -1122,15 +1122,14 @@
                 ? '<span style="background:' + (st === 'Live' ? '#dc2626' : '#065f46') + '; color:#fff; padding:2px 7px; border-radius:6px; font-size:14px; font-weight:800;">' + (st === 'Live' ? '🔴 ' : '') + m.goals_team_a + '–' + m.goals_team_b + '</span>'
                 : '';
 				              const rawA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '';
-              const rawB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : '';
-                const cleanTm = String(m.time || '').slice(0, 5);
-                const k1 = normTeamKey(t1).slice(0, 5);
-                const k2 = normTeamKey(t2).slice(0, 5);
+                const cleanTm = String(m.grTime || '').slice(0, 5);
+                const k1 = normTeamKey(tA).slice(0, 5);
+                const k2 = normTeamKey(tB).slice(0, 5);
                 const refKey = cleanTm + '_' + k1 + '_' + k2;
                 let foundRefName = savedRefsMap[refKey] || savedRefsMap['any_' + k1 + '_' + k2] || '';
                 if (!foundRefName && typeof savedRefsMap === 'object') {
                   const allKeys = Object.keys(savedRefsMap);
-                  const fuzzyK = allKeys.find(x => (x.startsWith(cleanTm + '_') || x.startsWith('any_')) && (x.includes(k1.slice(0, 4)) || x.includes(k2.slice(0, 4))));
+                  const fuzzyK = allKeys.find(x => (x.startsWith(cleanTm + '_') || x.startsWith('any_')) && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))));
                   if (fuzzyK) foundRefName = savedRefsMap[fuzzyK];
                 }
                 const refBadge = foundRefName ? `<span style="background:rgba(168,85,247,0.22); color:#e9d5ff; border:1px solid #a855f7; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; margin-left:6px; white-space:nowrap;">📣 ${foundRefName}</span>` : '';
