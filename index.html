@@ -874,11 +874,14 @@
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
-          if (line.match(/ΟΡΙΣΜΟΙ|ΔΙΑΙΤΗΤΗΣ|ΩΡΑ\s+ΑΓΩΝΑΣ|ΔΕΚΕΜΒΡ|ΙΑΝΟΥΑΡ|ΦΕΒΡΟΥΑΡ|ΜΑΡΤ|ΑΠΡΙΛ|ΜΑΙ|ΙΟΥΝ|ΙΟΥΛ|ΑΥΓΟΥΣΤ|ΣΕΠΤΕΜΒΡ|ΟΚΤΩΒΡ|ΝΟΕΜΒΡ/i)) continue;
-          if (!line.match(/[-–—]/)) continue;
+          if (line.match(/ΟΡΙΣΜΟΙ|ΔΙΑΙΤΗΤΗΣ|ΩΡΑ\s+ΑΓΩΝΑΣ|ΑΓΩΝΕΣ|ΔΕΚΕΜΒΡ|ΙΑΝΟΥΑΡ|ΦΕΒΡΟΥΑΡ|ΜΑΡΤ|ΑΠΡΙΛ|ΜΑΙ|ΙΟΥΝ|ΙΟΥΛ|ΑΥΓΟΥΣΤ|ΣΕΠΤΕΜΒΡ|ΟΚΤΩΒΡ|ΝΟΕΜΒΡ/i)) continue;
+
+          const hasInlineTime = /^\s*\d{1,2}[:.]\d{2}/.test(line);
+          const hasDash = /[-–—=~_]/.test(line);
+          if (!hasInlineTime && !hasDash) continue;
 
           let matchText = line;
-          if (matchText.match(/[-–—]\s*$/) && i + 1 < lines.length) {
+          if (/[-–—=~_]\s*$/.test(matchText) && i + 1 < lines.length) {
             matchText = matchText + ' ' + lines[i + 1];
           }
 
@@ -888,34 +891,42 @@
           // Α. Έλεγχος Πίνακα 1-γραμμής (π.χ. "19:15 | Grand Canaries - Partaliakos | 3 | Σταμάτης")
           if (matchText.includes('|')) {
             const pipeParts = matchText.split('|').map(p => p.trim()).filter(Boolean);
-            const matchPart = pipeParts.find(p => p.match(/[-–—]/)) || pipeParts[0];
-            teamsArea = matchPart;
             if (pipeParts.length >= 2) {
               const lastCand = pipeParts[pipeParts.length - 1]
                 .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
                 .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
                 .trim();
               const w = lastCand.split(/\s+/).filter(x => x.length >= 3 && !x.match(/^(ΓΗΠΕΔΟ|League|Salonicup|Master|Super|Fantasy|Liga|ΟΕ|τα)$/i));
-              if (w.length) refName = w[w.length - 1];
+              if (w.length) {
+                refName = w[w.length - 1];
+                teamsArea = pipeParts.slice(0, -1).join(' ');
+              }
             }
           }
 
-          // Αν δεν υπήρχαν "|", δοκίμασε να πάρεις το τελευταίο όνομα δεξιά μετά τον αριθμό γηπέδου (π.χ. "Grand Canaries - Partaliakos 3 Σταμάτης")
+          // Αν δεν υπήρχαν "|", πάρε το τελευταίο όνομα δεξιά μετά τον αριθμό γηπέδου (π.χ. "... 3 Σταμάτης")
           if (!refName) {
-            const tailMatch = matchText.match(/\b[1-9]\s+([Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z]{3,})\s*$/);
+            const tailMatch = matchText.match(/(?:\b[1-9]\b|[|])\s*([Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z]{3,})\s*$/);
             if (tailMatch) {
               refName = tailMatch[1];
               teamsArea = matchText.slice(0, matchText.lastIndexOf(tailMatch[0]));
             }
           }
 
-          const cleanMatch = teamsArea.replace(/^\d{1,2}[:.]\d{2}\s*[|•\-–—]?\s*/, '').trim();
-          const teamsSplit = cleanMatch.split(/\s*[-–—]+\s*/).filter(Boolean);
+          const cleanMatch = teamsArea
+            .replace(/^\s*\d{1,2}[:.]\d{2}\s*[|•\-–—=~_]?\s*/, '')
+            .replace(/\b[1-9]\b\s*$/, '')
+            .trim();
+
+          let teamsSplit = cleanMatch.split(/\s*[-–—=~_]+\s*/).filter(Boolean);
+          if (teamsSplit.length < 2) {
+            teamsSplit = cleanMatch.split(/\s*\|\s*/).filter(Boolean);
+          }
           if (teamsSplit.length < 2) continue;
 
           const t1 = normTeamKey(teamsSplit[0]).slice(0, 5);
           const t2 = normTeamKey(teamsSplit[1]).slice(0, 5);
-          if (t1.length < 3 || t2.length < 3) continue;
+          if (t1.length < 2 || t2.length < 2) continue;
 
           // Β. Αν δεν βρέθηκε στην ίδια γραμμή, ψάξε στις επόμενες γραμμές (κάρτα Πέμπτης)
           if (!refName) {
