@@ -1395,12 +1395,23 @@
       document.getElementById('famDateWrap').classList.toggle('hidden', t !== 'date');
       document.getElementById('famDayWrap').classList.toggle('hidden', t === 'date');
     }
+const DEFAULT_SCHOOL_SCHEDULES = {
+  'Θοδωρής': {
+    'ΔΕΥΤΕΡΑ': ['08:15 ΦΥΣΙΚΗ', '09:05 ΜΑΘΗΜΑΤΙΚΑ', '10:00 ΦΑΓ', '10:55 ΑΓΓΛΙΚΑ', '11:50 ΑΕΓ', '12:40 ΟΙΚΟΝΟΜΙΑ', '13:30 ΚΠΑ'],
+    'ΤΡΙΤΗ': ['08:15 ΓΛΔ', '09:05 ΘΡΗ', '10:00 ΜΑΘΗΜΑΤΙΚΑ', '10:55 ΚΠΑ', '11:50 ΜΟΥΣΙΚΗ', '12:40 ΠΛΗ1/ΤΕΧ', '13:30 ΝΕΛ'],
+    'ΤΕΤΑΡΤΗ': ['08:15 ΑΚΜ', '09:05 ΠΛΗ2/ΤΕΧ', '10:00 ΜΑΘΗΜΑΤΙΚΑ', '10:55 ΙΣΤΟΡΙΑ', '11:50 ΦΥΣΙΚΗ', '12:40 ΓΕΡ', '13:30 ΦΑΓ'],
+    'ΠΕΜΠΤΗ': ['08:15 ΘΡΗΣΚΕΥΤΙΚΑ', '09:05 ΒΙΟΛΟΓΙΑ', '10:00 ΧΗΜΕΙΑ', '10:55 ΚΑΛΛΙΤΕΧΝΙΚΑ', '11:50 ΕΡΓΔΕ', '12:40 ΓΕΡ', '13:30 ΝΕΛ'],
+    'ΠΑΡΑΣΚΕΥΗ': ['08:15 ΑΓΓΛΙΚΑ', '09:05 ΓΛΔ', '10:00 ΙΣΤΟΡΙΑ', '10:55 ΜΑΘΗΜΑΤΙΚΑ', '11:50 ΚΠΑ', '12:40 ΑΕΓ', '13:30 ΑΚΜ']
+  },
+  'Βικτώρια': {}
+};
 
+let SCHOOL_SCHEDULES = JSON.parse(localStorage.getItem('salonicup_school_schedules') || 'null') || DEFAULT_SCHOOL_SCHEDULES;
 async function syncFamilyCloud(saveMode) {
   if (typeof db === 'undefined') return;
   try {
     if (saveMode) {
-      const payload = { weekly: BASE_FAMILY_WEEKLY, custom: customFamilyEvents };
+      const payload = { weekly: BASE_FAMILY_WEEKLY, custom: customFamilyEvents, school: SCHOOL_SCHEDULES };
       await db.from('app_state').upsert({ id: 'family_schedule', data: payload, updated_at: new Date().toISOString() });
     } else {
       const res = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
@@ -1415,6 +1426,10 @@ async function syncFamilyCloud(saveMode) {
           }
           if (Array.isArray(d.custom)) {
             customFamilyEvents = d.custom;
+          }
+          if (d.school && typeof d.school === 'object') {
+            SCHOOL_SCHEDULES = Object.assign({}, DEFAULT_SCHOOL_SCHEDULES, d.school);
+            localStorage.setItem('salonicup_school_schedules', JSON.stringify(SCHOOL_SCHEDULES));
           }
         }
         localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
