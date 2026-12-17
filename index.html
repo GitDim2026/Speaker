@@ -831,23 +831,48 @@
         const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
         let foundCount = 0;
 
-        // Μάζεψε όλους τους διαθέσιμους αγώνες από τη σελίδα για να βρούμε την ώρα τους αυτόματα
+        // 1. Εντοπισμός ημερομηνίας από την εικόνα (π.χ. "17 ΔΕΚΕΜΒΡΙΟΥ 2026" -> "2026-12-17")
+        const MONTHS_GR = {
+          'ΙΑΝ': '01', 'ΦΕΒ': '02', 'ΜΑΡ': '03', 'ΑΠΡ': '04', 'ΜΑΙ': '05', 'ΜΑΪ': '05',
+          'ΙΟΥΝ': '06', 'ΙΟΥΛ': '07', 'ΑΥΓ': '08', 'ΣΕΠ': '09', 'ΟΚΤ': '10', 'ΝΟΕ': '11', 'ΔΕΚ': '12'
+        };
+        let imgIsoDate = '';
+        for (const l of lines) {
+          const dMatch = l.match(/(\d{1,2})\s+([Α-ΩΆΈΉΊΌΎΏ]{3,})\s+(\d{4})/i);
+          if (dMatch) {
+            const upM = dMatch[2].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const mKey = Object.keys(MONTHS_GR).find(k => upM.startsWith(k));
+            if (mKey) {
+              imgIsoDate = dMatch[3] + '-' + MONTHS_GR[mKey] + '-' + dMatch[1].padStart(2, '0');
+              break;
+            }
+          }
+        }
+
+        // 2. Μάζεψε όλους τους αγώνες της σελίδας μαζί με την ημερομηνία τους (iso)
         const domMatches = [];
-        document.querySelectorAll('#nextMatchesBox .row-item, #myMatchesBox .row-item').forEach(row => {
-          const rTxt = (row.innerText || '').replace(/\s+/g, ' ').trim();
-          const tM = rTxt.match(/(\d{2}:\d{2})/);
-          if (tM) domMatches.push({ time: tM[1], norm: normTeamKey(rTxt) });
+        document.querySelectorAll('#nextMatchesBox .day-box').forEach(dayBox => {
+          const iso = (dayBox.id || '').replace('day-box-', '');
+          dayBox.querySelectorAll('.row-item').forEach(row => {
+            const rTxt = (row.innerText || '').replace(/\s+/g, ' ').trim();
+            const tM = rTxt.match(/(\d{2}:\d{2})/);
+            if (tM) domMatches.push({ iso: iso, time: tM[1], norm: normTeamKey(rTxt) });
+          });
+        });
+
+        // Καθάρισε παλιούς ορισμούς της ίδιας ημερομηνίας (ή χωρίς ημερομηνία) πριν περάσεις τους νέους
+        Object.keys(savedRefsMap).forEach(k => {
+          if (!imgIsoDate || k.startsWith(imgIsoDate + '_') || !k.match(/^\d{4}-\d{2}-\d{2}_/)) {
+            delete savedRefsMap[k];
+          }
         });
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
           if (line.match(/ΟΡΙΣΜΟΙ|ΔΙΑΙΤΗΤ|ΓΗΠΕΔΟ|League|Salonicup|ΔΕΚΕΜΒΡ|ΙΑΝΟΥΑΡ|ΦΕΒΡΟΥΑΡ|ΜΑΡΤ|ΑΠΡΙΛ|ΜΑΙ|ΙΟΥΝ|ΙΟΥΛ|ΑΥΓΟΥΣΤ|ΣΕΠΤΕΜΒΡ|ΟΚΤΩΒΡ|ΝΟΕΜΒΡ/i)) continue;
-
-          // Έλεγχος αν η γραμμή έχει διαχωριστικό αγώνα (-, --, –, —)
           if (!line.match(/[-–—]/)) continue;
 
           let matchText = line;
-          // Αν τελειώνει σε παύλα (π.χ. "Aspect Scheme --"), ένωσε την επόμενη γραμμή ("NoName Football Club")
           if (matchText.match(/[-–—]\s*$/) && i + 1 < lines.length) {
             matchText = matchText + ' ' + lines[i + 1];
           }
@@ -860,7 +885,6 @@
           const t2 = normTeamKey(teamsSplit[1]).slice(0, 5);
           if (t1.length < 3 || t2.length < 3) continue;
 
-          // Ψάξε στις επόμενες έως 4 γραμμές για το όνομα του διαιτητή (μετά τη γραμμή ΓΗΠΕΔΟ ή με "|")
           let refName = '';
           for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
             const nl = lines[j];
@@ -872,42 +896,31 @@
                 .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
                 .trim();
               const w = cand.split(/\s+/).filter(x => x.length >= 3 && !x.match(/^(ΓΗΠΕΔΟ|League|Salonicup|Master|Super|Fantasy|Liga|ΟΕ|τα)$/i));
-              if (w.length) {
-                refName = w[w.length - 1];
-                break;
-              }
-              // Αν το όνομα του διαιτητή έπεσε στην αμέσως επόμενη γραμμή (όπως "Σταμάτης")
+              if (w.length) { refName = w[w.length - 1]; break; }
               if (j + 1 < lines.length) {
                 const nextW = lines[j + 1].replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '').trim().split(/\s+/).filter(x => x.length >= 3);
-                if (nextW.length === 1) {
-                  refName = nextW[0];
-                  break;
-                }
+                if (nextW.length === 1) { refName = nextW[0]; break; }
               }
             }
           }
 
           if (!refName || refName.length < 3) continue;
 
-          // Βρες την ώρα από το line ή αυτόματα από τους αποθηκευμένους αγώνες της σελίδας!
           let tm = '';
           const inlineTm = line.match(/(\d{1,2})[:.](\d{2})/);
           if (inlineTm) {
             tm = inlineTm[1].padStart(2, '0') + ':' + inlineTm[2];
           } else {
-            const foundDom = domMatches.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2));
+            const sameDayDom = imgIsoDate ? domMatches.filter(dm => dm.iso === imgIsoDate) : domMatches;
+            const foundDom = sameDayDom.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2))
+                          || sameDayDom[foundCount]; // fallback με τη σειρά των αγώνων της ίδιας μέρας
             if (foundDom) tm = foundDom.time;
           }
 
-          if (tm) {
-            const k = tm + '_' + t1 + '_' + t2;
-            savedRefsMap[k] = refName;
-            foundCount++;
-          } else {
-            // Αποθήκευση και χωρίς ώρα για κάθε ενδεχόμενο
-            savedRefsMap['any_' + t1 + '_' + t2] = refName;
-            foundCount++;
-          }
+          const datePrefix = imgIsoDate ? (imgIsoDate + '_') : '';
+          const k = datePrefix + (tm || 'any') + '_' + t1 + '_' + t2;
+          savedRefsMap[k] = refName;
+          foundCount++;
         }
 
         localStorage.setItem('dimis_refs_map', JSON.stringify(savedRefsMap));
@@ -918,7 +931,7 @@
           if (typeof loadWhatsNext === 'function') await loadWhatsNext(true);
         } else {
           if (mBox && prevHtml) mBox.innerHTML = prevHtml;
-          alert('⚠️ Δεν βρέθηκαν καθαροί ορισμοί. Διάβασε:\n' + lines.slice(0, 8).join('\n'));
+          alert('⚠️ Δεν βρέθηκαν καθαροί ορισμοί στην εικόνα.');
         }
       } catch (e) {
         if (mBox && prevHtml) mBox.innerHTML = prevHtml;
@@ -1125,12 +1138,13 @@
                 const cleanTm = String(m.grTime || '').slice(0, 5);
                 const k1 = normTeamKey(tA).slice(0, 5);
                 const k2 = normTeamKey(tB).slice(0, 5);
-                const refKey = cleanTm + '_' + k1 + '_' + k2;
-                let foundRefName = savedRefsMap[refKey] || savedRefsMap['any_' + k1 + '_' + k2] || '';
+                const dayPrefix = iso + '_' + cleanTm + '_';
+                let foundRefName = savedRefsMap[dayPrefix + k1 + '_' + k2] || '';
                 if (!foundRefName && typeof savedRefsMap === 'object') {
                   const allKeys = Object.keys(savedRefsMap);
-                  const fuzzyK = allKeys.find(x => (x.startsWith(cleanTm + '_') || x.startsWith('any_')) && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))));
-                  if (fuzzyK) foundRefName = savedRefsMap[fuzzyK];
+                  const exactDayKey = allKeys.find(x => x.startsWith(dayPrefix) && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))))
+                                   || allKeys.find(x => x.startsWith(dayPrefix));
+                  if (exactDayKey) foundRefName = savedRefsMap[exactDayKey];
                 }
                 const refBadge = foundRefName ? `<span style="background:rgba(168,85,247,0.22); color:#e9d5ff; border:1px solid #a855f7; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; margin-left:6px; white-space:nowrap;">📣 ${foundRefName}</span>` : '';
               const mKey = String(m.match_id || (iso + '_' + m._grTime + '_' + rawA));
