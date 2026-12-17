@@ -972,7 +972,7 @@
         if (typeof syncWhatsNextCloud === 'function') await syncWhatsNextCloud(true);
 
         if (foundCount > 0) {
-          alert('✅ Αναγνωρίστηκαν ' + foundCount + ' ορισμοί διαιτητών!');
+alert('✅ Βρέθηκαν: ' + foundCount + '\n\nOCR:\n' + lines.slice(0, 12).join('\n'));
           if (typeof loadWhatsNext === 'function') await loadWhatsNext(true);
         } else {
           if (mBox && prevHtml) mBox.innerHTML = prevHtml;
