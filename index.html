@@ -1141,7 +1141,6 @@
                 const dayPrefix = iso + '_' + cleanTm + '_';
                 let foundRefName = savedRefsMap[dayPrefix + k1 + '_' + k2] || '';
                 const dayPrefix = dateIso + '_' + cleanTm + '_';
-                  const allKeys = Object.keys(savedRefsMap);
                   const exactDayKey = allKeys.find(x => x.startsWith(dayPrefix) && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))))
                                    || allKeys.find(x => x.startsWith(dayPrefix));
                   if (exactDayKey) foundRefName = savedRefsMap[exactDayKey];
