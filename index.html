@@ -822,17 +822,18 @@
     async function handleRefsPhoto(input) {
       if (!input.files || !input.files[0]) return;
       const mBox = document.getElementById('nextMatchesBox');
-              // 2. Μάζεψε όλους τους αγώνες της σελίδας μαζί με την ημερομηνία τους (iso)
-        const domMatches = [];
-        document.querySelectorAll('#nextMatchesBox .day-box').forEach(dayBox => {
-          const iso = (dayBox.id || '').replace('day-box-', '');
-          dayBox.querySelectorAll('.row-item').forEach(row => {
-            const rTxt = (row.innerText || '').replace(/\s+/g, ' ').trim();
-            const tM = rTxt.match(/(\d{2}:\d{2})/);
-            if (tM) domMatches.push({ iso: iso, time: tM[1], norm: normTeamKey(rTxt) });
-          });
+      const prevHtml = mBox ? mBox.innerHTML : '';
+
+      const domMatches = [];
+      document.querySelectorAll('#nextMatchesBox .day-box').forEach(dayBox => {
+        const dIso = (dayBox.id || '').replace('day-box-', '');
+        dayBox.querySelectorAll('.row-item').forEach(row => {
+          const rTxt = (row.innerText || '').replace(/\s+/g, ' ').trim();
+          const tM = rTxt.match(/(\d{2}:\d{2})/);
+          if (tM) domMatches.push({ iso: dIso, time: tM[1], norm: normTeamKey(rTxt) });
         });
-	  const prevHtml = mBox ? mBox.innerHTML : '';
+      });
+
       if (mBox) mBox.innerHTML = '<p class="sub" style="color:#a855f7; font-weight:700;">⏳ Ανάγνωση Ορισμών Διαιτητών...</p>';
       try {
         const cleanBlob = await preprocessRefsImage(input.files[0]);
@@ -841,13 +842,18 @@
         const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
         let foundCount = 0;
 
-        // 1. Εντοπισμός ημερομηνίας από την εικόνα (π.χ. "17 ΔΕΚΕΜΒΡΙΟΥ 2026" -> "2026-12-17")
+        // 1. Εντοπισμός ημερομηνίας (είτε "18 ΔΕΚΕΜΒΡΙΟΥ 2026" είτε "18.12.2026" / "18/12/2026")
         const MONTHS_GR = {
           'ΙΑΝ': '01', 'ΦΕΒ': '02', 'ΜΑΡ': '03', 'ΑΠΡ': '04', 'ΜΑΙ': '05', 'ΜΑΪ': '05',
           'ΙΟΥΝ': '06', 'ΙΟΥΛ': '07', 'ΑΥΓ': '08', 'ΣΕΠ': '09', 'ΟΚΤ': '10', 'ΝΟΕ': '11', 'ΔΕΚ': '12'
         };
         let imgIsoDate = '';
         for (const l of lines) {
+          const numD = l.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/);
+          if (numD) {
+            imgIsoDate = numD[3] + '-' + numD[2].padStart(2, '0') + '-' + numD[1].padStart(2, '0');
+            break;
+          }
           const dMatch = l.match(/(\d{1,2})\s+([Α-ΩΆΈΉΊΌΎΏ]{3,})\s+(\d{4})/i);
           if (dMatch) {
             const upM = dMatch[2].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -859,17 +865,16 @@
           }
         }
 
-
-        // Καθάρισε παλιούς ορισμούς της ίδιας ημερομηνίας (ή χωρίς ημερομηνία) πριν περάσεις τους νέους
-        Object.keys(savedRefsMap).forEach(k => {
-          if (!imgIsoDate || k.startsWith(imgIsoDate + '_') || !k.match(/^\d{4}-\d{2}-\d{2}_/)) {
-            delete savedRefsMap[k];
-          }
-        });
+        // Καθάρισε παλιούς ορισμούς της ίδιας ημερομηνίας
+        if (imgIsoDate) {
+          Object.keys(savedRefsMap).forEach(k => {
+            if (k.startsWith(imgIsoDate + '_')) delete savedRefsMap[k];
+          });
+        }
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
-          if (line.match(/ΟΡΙΣΜΟΙ|ΔΙΑΙΤΗΤ|ΓΗΠΕΔΟ|League|Salonicup|ΔΕΚΕΜΒΡ|ΙΑΝΟΥΑΡ|ΦΕΒΡΟΥΑΡ|ΜΑΡΤ|ΑΠΡΙΛ|ΜΑΙ|ΙΟΥΝ|ΙΟΥΛ|ΑΥΓΟΥΣΤ|ΣΕΠΤΕΜΒΡ|ΟΚΤΩΒΡ|ΝΟΕΜΒΡ/i)) continue;
+          if (line.match(/ΟΡΙΣΜΟΙ|ΔΙΑΙΤΗΤΗΣ|ΩΡΑ\s+ΑΓΩΝΑΣ|ΔΕΚΕΜΒΡ|ΙΑΝΟΥΑΡ|ΦΕΒΡΟΥΑΡ|ΜΑΡΤ|ΑΠΡΙΛ|ΜΑΙ|ΙΟΥΝ|ΙΟΥΛ|ΑΥΓΟΥΣΤ|ΣΕΠΤΕΜΒΡ|ΟΚΤΩΒΡ|ΝΟΕΜΒΡ/i)) continue;
           if (!line.match(/[-–—]/)) continue;
 
           let matchText = line;
@@ -877,7 +882,34 @@
             matchText = matchText + ' ' + lines[i + 1];
           }
 
-          const cleanMatch = matchText.replace(/^\d{1,2}[:.]\d{2}\s*[|•\-–—]?\s*/, '').trim();
+          let refName = '';
+          let teamsArea = matchText;
+
+          // Α. Έλεγχος Πίνακα 1-γραμμής (π.χ. "19:15 | Grand Canaries - Partaliakos | 3 | Σταμάτης")
+          if (matchText.includes('|')) {
+            const pipeParts = matchText.split('|').map(p => p.trim()).filter(Boolean);
+            const matchPart = pipeParts.find(p => p.match(/[-–—]/)) || pipeParts[0];
+            teamsArea = matchPart;
+            if (pipeParts.length >= 2) {
+              const lastCand = pipeParts[pipeParts.length - 1]
+                .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
+                .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
+                .trim();
+              const w = lastCand.split(/\s+/).filter(x => x.length >= 3 && !x.match(/^(ΓΗΠΕΔΟ|League|Salonicup|Master|Super|Fantasy|Liga|ΟΕ|τα)$/i));
+              if (w.length) refName = w[w.length - 1];
+            }
+          }
+
+          // Αν δεν υπήρχαν "|", δοκίμασε να πάρεις το τελευταίο όνομα δεξιά μετά τον αριθμό γηπέδου (π.χ. "Grand Canaries - Partaliakos 3 Σταμάτης")
+          if (!refName) {
+            const tailMatch = matchText.match(/\b[1-9]\s+([Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z]{3,})\s*$/);
+            if (tailMatch) {
+              refName = tailMatch[1];
+              teamsArea = matchText.slice(0, matchText.lastIndexOf(tailMatch[0]));
+            }
+          }
+
+          const cleanMatch = teamsArea.replace(/^\d{1,2}[:.]\d{2}\s*[|•\-–—]?\s*/, '').trim();
           const teamsSplit = cleanMatch.split(/\s*[-–—]+\s*/).filter(Boolean);
           if (teamsSplit.length < 2) continue;
 
@@ -885,21 +917,23 @@
           const t2 = normTeamKey(teamsSplit[1]).slice(0, 5);
           if (t1.length < 3 || t2.length < 3) continue;
 
-          let refName = '';
-          for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
-            const nl = lines[j];
-            if (nl.match(/[-–—]/) && !nl.includes('|') && !nl.match(/ΓΗΠΕΔΟ/i)) break;
-            if (nl.includes('|') || nl.match(/ΓΗΠΕΔΟ/i)) {
-              const parts = nl.split('|').map(p => p.trim()).filter(Boolean);
-              const cand = parts[parts.length - 1]
-                .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
-                .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
-                .trim();
-              const w = cand.split(/\s+/).filter(x => x.length >= 3 && !x.match(/^(ΓΗΠΕΔΟ|League|Salonicup|Master|Super|Fantasy|Liga|ΟΕ|τα)$/i));
-              if (w.length) { refName = w[w.length - 1]; break; }
-              if (j + 1 < lines.length) {
-                const nextW = lines[j + 1].replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '').trim().split(/\s+/).filter(x => x.length >= 3);
-                if (nextW.length === 1) { refName = nextW[0]; break; }
+          // Β. Αν δεν βρέθηκε στην ίδια γραμμή, ψάξε στις επόμενες γραμμές (κάρτα Πέμπτης)
+          if (!refName) {
+            for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+              const nl = lines[j];
+              if (nl.match(/[-–—]/) && !nl.includes('|') && !nl.match(/ΓΗΠΕΔΟ/i)) break;
+              if (nl.includes('|') || nl.match(/ΓΗΠΕΔΟ/i)) {
+                const parts = nl.split('|').map(p => p.trim()).filter(Boolean);
+                const cand = parts[parts.length - 1]
+                  .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
+                  .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
+                  .trim();
+                const w = cand.split(/\s+/).filter(x => x.length >= 3 && !x.match(/^(ΓΗΠΕΔΟ|League|Salonicup|Master|Super|Fantasy|Liga|ΟΕ|τα)$/i));
+                if (w.length) { refName = w[w.length - 1]; break; }
+                if (j + 1 < lines.length) {
+                  const nextW = lines[j + 1].replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '').trim().split(/\s+/).filter(x => x.length >= 3);
+                  if (nextW.length === 1) { refName = nextW[0]; break; }
+                }
               }
             }
           }
@@ -913,7 +947,7 @@
           } else {
             const sameDayDom = imgIsoDate ? domMatches.filter(dm => dm.iso === imgIsoDate) : domMatches;
             const foundDom = sameDayDom.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2))
-                          || sameDayDom[foundCount]; // fallback με τη σειρά των αγώνων της ίδιας μέρας
+                          || sameDayDom[foundCount];
             if (foundDom) tm = foundDom.time;
           }
 
@@ -933,6 +967,12 @@
           if (mBox && prevHtml) mBox.innerHTML = prevHtml;
           alert('⚠️ Δεν βρέθηκαν καθαροί ορισμοί στην εικόνα.');
         }
+      } catch (e) {
+        if (mBox && prevHtml) mBox.innerHTML = prevHtml;
+        alert('❌ Σφάλμα ανάγνωσης εικόνας.');
+      }
+      input.value = '';
+    }
       } catch (e) {
         if (mBox && prevHtml) mBox.innerHTML = prevHtml;
         alert('❌ Σφάλμα ανάγνωσης εικόνας.');
