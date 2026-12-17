@@ -942,23 +942,27 @@
 
           if (!refName || refName.length < 3) continue;
 
-          let tm = '';
-          const inlineTm = line.match(/(\d{1,2})[:.](\d{2})/);
-          if (inlineTm) {
-            tm = inlineTm[1].padStart(2, '0') + ':' + inlineTm[2];
-          } else {
-            const sameDayDom = imgIsoDate ? domMatches.filter(dm => dm.iso === imgIsoDate) : domMatches;
-            const foundDom = sameDayDom.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2))
-                          || sameDayDom[foundCount];
-            if (foundDom) tm = foundDom.time;
-          }
-
-          const datePrefix = imgIsoDate ? (imgIsoDate + '_') : '';
-          const k = datePrefix + (tm || 'any') + '_' + t1 + '_' + t2;
-          savedRefsMap[k] = refName;
-          foundCount++;
+        let tm = '';
+        const timeMatch = line.match(/\b([01]?\d|2[0-3])[:.;]([0-5]\d)\b/);
+        if (timeMatch) {
+          tm = timeMatch[1].padStart(2, '0') + ':' + timeMatch[2];
         }
 
+        if (!imgIsoDate) {
+          const anyMatch = domMatches.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2));
+          if (anyMatch) imgIsoDate = anyMatch.iso;
+          else if (domMatches.length > 0) imgIsoDate = domMatches[0].iso;
+        }
+
+        const sameDayDom = imgIsoDate ? domMatches.filter(dm => dm.iso === imgIsoDate) : [];
+        const foundDom = sameDayDom.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2));
+        if (foundDom && !tm) tm = foundDom.time;
+
+        const datePrefix = imgIsoDate ? (imgIsoDate + '_') : '';
+        if (!datePrefix) continue;
+        const key = datePrefix + (tm || 'any') + '_' + t1 + '_' + t2;
+        savedRefsMap[key] = refName;
+        foundCount++;
         localStorage.setItem('dimis_refs_map', JSON.stringify(savedRefsMap));
         if (typeof syncWhatsNextCloud === 'function') await syncWhatsNextCloud(true);
 
@@ -1178,16 +1182,13 @@ alert('✅ Βρέθηκαν: ' + foundCount + '\n\nOCR:\n' + lines.slice(0, 12).
                 const dayPrefix = iso + '_' + cleanTm + '_';
                 const anyDayPrefix = iso + '_any_';
                 let foundRefName = refsObj[dayPrefix + k1 + '_' + k2] || refsObj[anyDayPrefix + k1 + '_' + k2] || '';
-                if (!foundRefName) {
-                  const allKeys = Object.keys(refsObj);
-                  const teamMatchKey = allKeys.find(x => x.startsWith(iso + '_') && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))));
-                  if (teamMatchKey) {
-                    foundRefName = refsObj[teamMatchKey];
-                  } else {
-                    const timeMatchKeys = allKeys.filter(x => x.startsWith(dayPrefix));
-                    if (timeMatchKeys.length === 1) foundRefName = refsObj[timeMatchKeys[0]];
-                  }
-                }
+        if (!foundRefName) {
+          const allKeys = Object.keys(refsObj);
+          const teamMatchKey = allKeys.find(k => k.startsWith(iso + '_') && ((t1.length >= 4 && k.includes(t1)) || (t2.length >= 4 && k.includes(t2))));
+          if (teamMatchKey) {
+            foundRefName = refsObj[teamMatchKey];
+          }
+        }
                 if (foundRefName) {
                   foundRefName = foundRefName.replace(/Στα[ϊι]άτης/gi, 'Σταμάτης');
                 }
