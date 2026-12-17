@@ -831,61 +831,82 @@
         const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
         let foundCount = 0;
 
+        // Μάζεψε όλους τους διαθέσιμους αγώνες από τη σελίδα για να βρούμε την ώρα τους αυτόματα
+        const domMatches = [];
+        document.querySelectorAll('#nextMatchesBox .row-item, #myMatchesBox .row-item').forEach(row => {
+          const rTxt = (row.innerText || '').replace(/\s+/g, ' ').trim();
+          const tM = rTxt.match(/(\d{2}:\d{2})/);
+          if (tM) domMatches.push({ time: tM[1], norm: normTeamKey(rTxt) });
+        });
+
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
-          const tmMatch = line.match(/(\d{1,2})[:.](\d{2})/);
-          if (!tmMatch) continue;
+          if (line.match(/ΟΡΙΣΜΟΙ|ΔΙΑΙΤΗΤ|ΓΗΠΕΔΟ|League|Salonicup|ΔΕΚΕΜΒΡ|ΙΑΝΟΥΑΡ|ΦΕΒΡΟΥΑΡ|ΜΑΡΤ|ΑΠΡΙΛ|ΜΑΙ|ΙΟΥΝ|ΙΟΥΛ|ΑΥΓΟΥΣΤ|ΣΕΠΤΕΜΒΡ|ΟΚΤΩΒΡ|ΝΟΕΜΒΡ/i)) continue;
 
-          const hh = parseInt(tmMatch[1], 10);
-          const mm = parseInt(tmMatch[2], 10);
-          if (hh > 23 || mm > 59) continue;
-          const tm = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+          // Έλεγχος αν η γραμμή έχει διαχωριστικό αγώνα (-, --, –, —)
+          if (!line.match(/[-–—]/)) continue;
 
-          // Μάζεψε το κείμενο αυτής της γραμμής + έως 3 επόμενες γραμμές (μέχρι την επόμενη ώρα)
-          let blockLines = [line.slice(line.indexOf(tmMatch[0]) + tmMatch[0].length)];
-          for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
-            if (lines[j].match(/\b\d{1,2}[:.]\d{2}\b/) || lines[j].includes('ΑΓΩΝΕΣ')) break;
-            blockLines.push(lines[j]);
+          let matchText = line;
+          // Αν τελειώνει σε παύλα (π.χ. "Aspect Scheme --"), ένωσε την επόμενη γραμμή ("NoName Football Club")
+          if (matchText.match(/[-–—]\s*$/) && i + 1 < lines.length) {
+            matchText = matchText + ' ' + lines[i + 1];
           }
 
-          let refName = '';
-          let matchLines = [];
+          const cleanMatch = matchText.replace(/^\d{1,2}[:.]\d{2}\s*[|•\-–—]?\s*/, '').trim();
+          const teamsSplit = cleanMatch.split(/\s*[-–—]+\s*/).filter(Boolean);
+          if (teamsSplit.length < 2) continue;
 
-          blockLines.forEach(bl => {
-            if (bl.includes('|') && (bl.match(/ΓΗΠΕΔΟ|League|Salonicup|Master|Super/i) || bl.split('|').length >= 3)) {
-              const parts = bl.split('|').map(p => p.trim()).filter(Boolean);
-              const lastPart = parts[parts.length - 1]
+          const t1 = normTeamKey(teamsSplit[0]).slice(0, 5);
+          const t2 = normTeamKey(teamsSplit[1]).slice(0, 5);
+          if (t1.length < 3 || t2.length < 3) continue;
+
+          // Ψάξε στις επόμενες έως 4 γραμμές για το όνομα του διαιτητή (μετά τη γραμμή ΓΗΠΕΔΟ ή με "|")
+          let refName = '';
+          for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+            const nl = lines[j];
+            if (nl.match(/[-–—]/) && !nl.includes('|') && !nl.match(/ΓΗΠΕΔΟ/i)) break;
+            if (nl.includes('|') || nl.match(/ΓΗΠΕΔΟ/i)) {
+              const parts = nl.split('|').map(p => p.trim()).filter(Boolean);
+              const cand = parts[parts.length - 1]
                 .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
                 .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
                 .trim();
-              const w = lastPart.split(/\s+/).filter(x => x.length >= 3);
-              if (w.length) refName = w[w.length - 1];
-            } else {
-              matchLines.push(bl.replace(/^[|•\-–—\s]+/, '').trim());
+              const w = cand.split(/\s+/).filter(x => x.length >= 3 && !x.match(/^(ΓΗΠΕΔΟ|League|Salonicup|Master|Super|Fantasy|Liga|ΟΕ|τα)$/i));
+              if (w.length) {
+                refName = w[w.length - 1];
+                break;
+              }
+              // Αν το όνομα του διαιτητή έπεσε στην αμέσως επόμενη γραμμή (όπως "Σταμάτης")
+              if (j + 1 < lines.length) {
+                const nextW = lines[j + 1].replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '').trim().split(/\s+/).filter(x => x.length >= 3);
+                if (nextW.length === 1) {
+                  refName = nextW[0];
+                  break;
+                }
+              }
             }
-          });
-
-          // Αν δεν βρέθηκε διαιτητής με "|", πάρε την τελευταία λέξη της τελευταίας γραμμής του block
-          if (!refName && blockLines.length >= 2) {
-            const lastL = blockLines[blockLines.length - 1]
-              .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
-              .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
-              .trim();
-            const w = lastL.split(/\s+/).filter(x => x.length >= 3);
-            if (w.length) refName = w[w.length - 1];
           }
 
-          const combinedMatch = matchLines.join(' ').replace(/\s+/g, ' ').trim();
-          const teamsSplit = combinedMatch.split(/\s*[-–—]\s*/);
+          if (!refName || refName.length < 3) continue;
 
-          if (refName && refName.length >= 3 && teamsSplit.length >= 2) {
-            const t1 = normTeamKey(teamsSplit[0]).slice(0, 5);
-            const t2 = normTeamKey(teamsSplit[1]).slice(0, 5);
-            if (t1.length >= 2 && t2.length >= 2) {
-              const k = tm + '_' + t1 + '_' + t2;
-              savedRefsMap[k] = refName;
-              foundCount++;
-            }
+          // Βρες την ώρα από το line ή αυτόματα από τους αποθηκευμένους αγώνες της σελίδας!
+          let tm = '';
+          const inlineTm = line.match(/(\d{1,2})[:.](\d{2})/);
+          if (inlineTm) {
+            tm = inlineTm[1].padStart(2, '0') + ':' + inlineTm[2];
+          } else {
+            const foundDom = domMatches.find(dm => dm.norm.includes(t1) || dm.norm.includes(t2));
+            if (foundDom) tm = foundDom.time;
+          }
+
+          if (tm) {
+            const k = tm + '_' + t1 + '_' + t2;
+            savedRefsMap[k] = refName;
+            foundCount++;
+          } else {
+            // Αποθήκευση και χωρίς ώρα για κάθε ενδεχόμενο
+            savedRefsMap['any_' + t1 + '_' + t2] = refName;
+            foundCount++;
           }
         }
 
