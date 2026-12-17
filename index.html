@@ -797,20 +797,13 @@
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const scale = img.width < 1200 ? 2.5 : 1.8;
+          const scale = img.width < 1200 ? 2 : 1.5;
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
+          ctx.filter = 'contrast(145%) brightness(115%)';
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const d = imgData.data;
-          for (let i = 0; i < d.length; i += 4) {
-            const peak = Math.max(d[i], d[i + 1], d[i + 2]);
-            const val = peak > 85 ? 0 : 255;
-            d[i] = d[i + 1] = d[i + 2] = val;
-          }
-          ctx.putImageData(imgData, 0, 0);
           canvas.toBlob((blob) => resolve(blob || file), 'image/png');
         };
         img.onerror = () => resolve(file);
@@ -1187,14 +1180,16 @@ alert('✅ Βρέθηκαν: ' + foundCount + '\n\nOCR:\n' + lines.slice(0, 12).
                 let foundRefName = refsObj[dayPrefix + k1 + '_' + k2] || refsObj[anyDayPrefix + k1 + '_' + k2] || '';
                 if (!foundRefName) {
                   const allKeys = Object.keys(refsObj);
-                  const exactDayKey = allKeys.find(x => (x.startsWith(dayPrefix) || x.startsWith(anyDayPrefix)) && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))));
-                  if (exactDayKey) {
-                    foundRefName = refsObj[exactDayKey];
+                  const teamMatchKey = allKeys.find(x => x.startsWith(iso + '_') && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))));
+                  if (teamMatchKey) {
+                    foundRefName = refsObj[teamMatchKey];
                   } else {
-                    const sameDayKeys = allKeys.filter(x => x.startsWith(iso + '_'));
-                    const matchIdx = Array.isArray(byDate[iso]) ? byDate[iso].indexOf(m) : -1;
-                    if (matchIdx >= 0 && sameDayKeys[matchIdx]) foundRefName = refsObj[sameDayKeys[matchIdx]];
+                    const timeMatchKeys = allKeys.filter(x => x.startsWith(dayPrefix));
+                    if (timeMatchKeys.length === 1) foundRefName = refsObj[timeMatchKeys[0]];
                   }
+                }
+                if (foundRefName) {
+                  foundRefName = foundRefName.replace(/Στα[ϊι]άτης/gi, 'Σταμάτης');
                 }
                 const refBadge = foundRefName ? `<span style="background:rgba(168,85,247,0.22); color:#e9d5ff; border:1px solid #a855f7; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; margin-left:6px; white-space:nowrap;">📣 ${foundRefName}</span>` : '';
               const mKey = String(m.match_id || (iso + '_' + m._grTime + '_' + rawA));
