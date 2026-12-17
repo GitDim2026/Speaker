@@ -1621,12 +1621,39 @@ async function syncFamilyCloud(saveMode) {
           }).join('') +
         '</div>';
       }
+      let schoolHtml = '';
+      if (typeof SCHOOL_SCHEDULES !== 'undefined' && SCHOOL_SCHEDULES[m.name] && Object.keys(SCHOOL_SCHEDULES[m.name]).length) {
+        const sDays = SCHOOL_SCHEDULES[m.name];
+        const rows = FAM_ORDER.filter(d => sDays[d] && sDays[d].length).map(d =>
+          '<div style="margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid rgba(255,255,255,0.06);">' +
+            '<div style="font-size:11px; font-weight:800; color:' + m.color + '; margin-bottom:2px;">' + d + '</div>' +
+            '<div style="font-size:11px; color:#cbd5e1; line-height:1.5;">' + sDays[d].join(' • ') + '</div>' +
+          '</div>'
+        ).join('');
+        if (rows) {
+          schoolHtml = '<div style="margin-top:12px; padding-top:10px; border-top:1px dashed #334155;">' +
+            '<div style="font-size:11px; font-weight:800; color:#93c5fd; margin-bottom:6px;">📚 Σχολικό Πρόγραμμα (08:15 – 14:10)</div>' +
+            rows +
+          '</div>';
+        }
+      }
+
+      let childExcelBtn = '';
+      if (typeof importChildSchoolExcel === 'function' && (m.name === 'Θοδωρής' || m.name === 'Βικτώρια')) {
+        const inpId = 'schInp_' + m.name;
+        childExcelBtn = '<input type="file" id="' + inpId + '" accept=".xlsx,.xls" style="display:none;" onchange="importChildSchoolExcel(this, \'' + m.name + '\')">' +
+          '<button class="btn-sm" style="background:#334155; color:#93c5fd; border:1px solid #475569; padding:3px 8px; font-size:11px;" onclick="document.getElementById(\'' + inpId + '\').click()">📥 Excel Σχολείου</button>';
+      }
 
       return '<div class="card" style="border-color:' + m.hex + ';">' +
-        '<h3 style="color:' + m.color + '; margin:0 0 10px 0;">' + m.icon + ' ' + m.name + '</h3>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+          '<h3 style="color:' + m.color + '; margin:0;">' + m.icon + ' ' + m.name + '</h3>' +
+          childExcelBtn +
+        '</div>' +
         dayHtml +
         datedHtml +
-        ((!dayHtml && !datedHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
+        schoolHtml +
+        ((!dayHtml && !datedHtml && !schoolHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
       '</div>';
     }).join('');
   }
