@@ -963,7 +963,9 @@
         const key = datePrefix + (tm || 'any') + '_' + t1 + '_' + t2;
         savedRefsMap[key] = refName;
         foundCount++;
-        localStorage.setItem('dimis_refs_map', JSON.stringify(savedRefsMap));
+      }
+
+      localStorage.setItem('dimis_refs_map', JSON.stringify(savedRefsMap));
         if (typeof syncWhatsNextCloud === 'function') await syncWhatsNextCloud(true);
 
         if (foundCount > 0) {
