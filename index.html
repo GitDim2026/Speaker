@@ -1138,18 +1138,19 @@
                 const cleanTm = String(m.grTime || '').slice(0, 5);
                 const k1 = normTeamKey(tA).slice(0, 5);
                 const k2 = normTeamKey(tB).slice(0, 5);
+                const refsObj = (typeof savedRefsMap === 'object' && savedRefsMap) ? savedRefsMap : {};
                 const dayPrefix = iso + '_' + cleanTm + '_';
                 const anyDayPrefix = iso + '_any_';
-                let foundRefName = savedRefsMap[dayPrefix + k1 + '_' + k2] || savedRefsMap[anyDayPrefix + k1 + '_' + k2] || '';
-                if (!foundRefName && typeof savedRefsMap === 'object') {
-                  const allKeys = Object.keys(savedRefsMap);
+                let foundRefName = refsObj[dayPrefix + k1 + '_' + k2] || refsObj[anyDayPrefix + k1 + '_' + k2] || '';
+                if (!foundRefName) {
+                  const allKeys = Object.keys(refsObj);
                   const exactDayKey = allKeys.find(x => (x.startsWith(dayPrefix) || x.startsWith(anyDayPrefix)) && ((k1.length >= 4 && x.includes(k1.slice(0, 4))) || (k2.length >= 4 && x.includes(k2.slice(0, 4)))));
                   if (exactDayKey) {
-                    foundRefName = savedRefsMap[exactDayKey];
+                    foundRefName = refsObj[exactDayKey];
                   } else {
                     const sameDayKeys = allKeys.filter(x => x.startsWith(iso + '_'));
-                    const matchIdx = dayItems.indexOf(m);
-                    if (sameDayKeys[matchIdx]) foundRefName = savedRefsMap[sameDayKeys[matchIdx]];
+                    const matchIdx = items.indexOf(m);
+                    if (sameDayKeys[matchIdx]) foundRefName = refsObj[sameDayKeys[matchIdx]];
                   }
                 }
                 const refBadge = foundRefName ? `<span style="background:rgba(168,85,247,0.22); color:#e9d5ff; border:1px solid #a855f7; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; margin-left:6px; white-space:nowrap;">📣 ${foundRefName}</span>` : '';
