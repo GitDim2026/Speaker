@@ -73,10 +73,10 @@
     .cal-day.has-note { border-color: #f59e0b; }
     .cal-pill { background: #10b981; color: #020617; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
     .ocr-item { display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 8px; border-radius: 8px; border: 1px solid #334155; margin-top: 6px; font-size: 12px; cursor: pointer; }
-    <link rel="manifest" href="/manifest-live.json">
-<link rel="icon" type="image/png" href="/logo-live.png?v=2">
-<link rel="apple-touch-icon" href="/logo-live.png?v=2">
-  <style>
+  <link rel="manifest" href="/manifest-live.json?v=2">
+  <link rel="icon" type="image/png" href="/logo-live.png?v=2">
+  <link rel="apple-touch-icon" href="/logo-live.png?v=2">
+
     #loginScreen, button[onclick="handleLogout()"], #refsBtnWrap,
     button[onclick*="ref"], button[onclick*="Ref"],
     #tab-cal, #tab-stats, #tab-add, #tab-team, #tab-finance,
@@ -132,13 +132,6 @@
         setTimeout(function() { sp.remove(); window.scrollTo(0, 0); }, 400);
       }
     }
-    setTimeout(function() {
-      var sp = document.getElementById('splashScreen');
-      if (sp) {
-        sp.style.opacity = '0';
-        setTimeout(function() { sp.remove(); window.scrollTo(0, 0); }, 500);
-      }
-    }, 2000);
   </script>
   <div id="appScreen" class="hidden">
     <header>
