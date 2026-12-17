@@ -1,11 +1,11 @@
 {
-  "name": "SaloniCup Live",
-  "short_name": "SaloniCup Live",
+  "name": "KariotelloMpompolakiaApp",
+  "short_name": "Kariotello",
   "start_url": "/live.html",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#0f172a",
   "icons": [
-    { "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/logo-live.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
