@@ -833,48 +833,59 @@
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
-          const tmMatch = line.match(/\b(\d{1,2})[:.](\d{2})\b/);
+          const tmMatch = line.match(/(\d{1,2})[:.](\d{2})/);
           if (!tmMatch) continue;
 
-          const tm = tmMatch[1].padStart(2, '0') + ':' + tmMatch[2];
-          let afterTime = line.slice(line.indexOf(tmMatch[0]) + tmMatch[0].length).replace(/^[\s|•\-–—]+/, '').trim();
-          let refName = '';
-          let matchStr = afterTime;
+          const hh = parseInt(tmMatch[1], 10);
+          const mm = parseInt(tmMatch[2], 10);
+          if (hh > 23 || mm > 59) continue;
+          const tm = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 
-          // 1. Έλεγχος αν ο διαιτητής είναι στην ίδια γραμμή με "|"
-          if (afterTime.includes('|')) {
-            const parts = afterTime.split('|').map(p => p.trim()).filter(Boolean);
-            if (parts.length >= 2) {
-              refName = parts[parts.length - 1].replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '').trim();
-              matchStr = parts[0];
-            }
+          // Μάζεψε το κείμενο αυτής της γραμμής + έως 3 επόμενες γραμμές (μέχρι την επόμενη ώρα)
+          let blockLines = [line.slice(line.indexOf(tmMatch[0]) + tmMatch[0].length)];
+          for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+            if (lines[j].match(/\b\d{1,2}[:.]\d{2}\b/) || lines[j].includes('ΑΓΩΝΕΣ')) break;
+            blockLines.push(lines[j]);
           }
 
-          // 2. Έλεγχος 2-γραμμών κάρτας (επόμενη γραμμή με ΓΗΠΕΔΟ / Διαιτητής)
-          if ((!refName || refName.length < 3) && i + 1 < lines.length) {
-            const nextL = lines[i + 1];
-            if (!nextL.match(/\b\d{1,2}[:.]\d{2}\b/)) {
-              const nParts = nextL.split('|').map(p => p.trim()).filter(Boolean);
-              const rawCand = nParts.length >= 2 ? nParts[nParts.length - 1] : nextL;
-              const cleaned = rawCand
+          let refName = '';
+          let matchLines = [];
+
+          blockLines.forEach(bl => {
+            if (bl.includes('|') && (bl.match(/ΓΗΠΕΔΟ|League|Salonicup|Master|Super/i) || bl.split('|').length >= 3)) {
+              const parts = bl.split('|').map(p => p.trim()).filter(Boolean);
+              const lastPart = parts[parts.length - 1]
                 .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
-                .replace(/Fantasy\s*League|Liga\s*Salonicup|Master\s*League|Super\s*League/gi, '')
                 .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
                 .trim();
-              const words = cleaned.split(/\s+/).filter(w => w.length >= 3);
-              if (words.length >= 1) refName = words[words.length - 1];
+              const w = lastPart.split(/\s+/).filter(x => x.length >= 3);
+              if (w.length) refName = w[w.length - 1];
+            } else {
+              matchLines.push(bl.replace(/^[|•\-–—\s]+/, '').trim());
             }
+          });
+
+          // Αν δεν βρέθηκε διαιτητής με "|", πάρε την τελευταία λέξη της τελευταίας γραμμής του block
+          if (!refName && blockLines.length >= 2) {
+            const lastL = blockLines[blockLines.length - 1]
+              .replace(/ΓΗΠΕΔΟ\s*\d+/gi, '')
+              .replace(/[^Α-Ωα-ωάέήίόύώΆΈΉΊΌΎΏA-Za-z\s.]/g, '')
+              .trim();
+            const w = lastL.split(/\s+/).filter(x => x.length >= 3);
+            if (w.length) refName = w[w.length - 1];
           }
 
-          if (matchStr.length < 4 && i + 1 < lines.length) {
-            matchStr = lines[i + 1];
-          }
+          const combinedMatch = matchLines.join(' ').replace(/\s+/g, ' ').trim();
+          const teamsSplit = combinedMatch.split(/\s*[-–—]\s*/);
 
-          const teamsSplit = matchStr.split(/\s*[-–—]\s*/);
           if (refName && refName.length >= 3 && teamsSplit.length >= 2) {
-            const k = tm + '_' + normTeamKey(teamsSplit[0]).slice(0, 5) + '_' + normTeamKey(teamsSplit[1]).slice(0, 5);
-            savedRefsMap[k] = refName;
-            foundCount++;
+            const t1 = normTeamKey(teamsSplit[0]).slice(0, 5);
+            const t2 = normTeamKey(teamsSplit[1]).slice(0, 5);
+            if (t1.length >= 2 && t2.length >= 2) {
+              const k = tm + '_' + t1 + '_' + t2;
+              savedRefsMap[k] = refName;
+              foundCount++;
+            }
           }
         }
 
@@ -886,7 +897,7 @@
           if (typeof loadWhatsNext === 'function') await loadWhatsNext(true);
         } else {
           if (mBox && prevHtml) mBox.innerHTML = prevHtml;
-          alert('⚠️ Δεν βρέθηκαν καθαροί ορισμοί στην εικόνα. Δοκίμασε πιο κοντινό screenshot.');
+          alert('⚠️ Δεν βρέθηκαν καθαροί ορισμοί. Διάβασε:\n' + lines.slice(0, 8).join('\n'));
         }
       } catch (e) {
         if (mBox && prevHtml) mBox.innerHTML = prevHtml;
