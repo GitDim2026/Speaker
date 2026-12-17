@@ -973,12 +973,6 @@
       }
       input.value = '';
     }
-      } catch (e) {
-        if (mBox && prevHtml) mBox.innerHTML = prevHtml;
-        alert('❌ Σφάλμα ανάγνωσης εικόνας.');
-      }
-      input.value = '';
-    }
     let myNextMatches = JSON.parse(localStorage.getItem('dimis_my_next_matches') || '{}');
     async function syncWhatsNextCloud(saveToCloud = false) {
       try {
