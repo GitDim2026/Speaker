@@ -125,6 +125,13 @@
         if (typeof initFamilyTab === 'function') initFamilyTab();
       }, 150);
     });
+    function closeSplash() {
+      var sp = document.getElementById('splashScreen');
+      if (sp) {
+        sp.style.opacity = '0';
+        setTimeout(function() { sp.remove(); window.scrollTo(0, 0); }, 400);
+      }
+    }
     setTimeout(function() {
       var sp = document.getElementById('splashScreen');
       if (sp) {
