@@ -73,13 +73,9 @@
     .cal-day.has-note { border-color: #f59e0b; }
     .cal-pill { background: #10b981; color: #020617; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
     .ocr-item { display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 8px; border-radius: 8px; border: 1px solid #334155; margin-top: 6px; font-size: 12px; cursor: pointer; }
-  </style>
-  <link rel="manifest" href="/manifest-live.json">
-  <link rel="icon" type="image/png" href="/logo.png">
-  <link rel="apple-touch-icon" href="/logo.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <style>
-    #loginScreen, #logoutBtn, #refsBtnWrap,
+    #loginScreen, button[onclick="handleLogout()"], #refsBtnWrap,
+    button[onclick*="ref"], button[onclick*="Ref"],
     #tab-cal, #tab-stats, #tab-add, #tab-team, #tab-finance,
     #view-cal, #view-stats, #view-add, #view-team, #view-finance {
       display: none !important;
@@ -91,9 +87,41 @@
 </head>
 <body>
   <div id="splashScreen" style="position:fixed; inset:0; background:#000000; display:flex; align-items:center; justify-content:center; z-index:99999; transition:opacity 0.5s ease;">
-    <img src="logo.png" alt="Salonicup Dimspeakers" style="width:92vw; max-width:460px; max-height:85vh; object-fit:contain; border-radius:28px; box-shadow:0 0 50px rgba(34,197,94,0.3);">
+    <img src="logo.png" alt="KariotelloMpompolakiaApp" style="width:92vw; max-width:460px; max-height:85vh; object-fit:contain; border-radius:28px; box-shadow:0 0 50px rgba(34,197,94,0.3);">
   </div>
+
+  <!-- Μόνιμο Password Overlay (ζητείται 1 φορά ανά συσκευή) -->
+  <div id="livePassGate" style="position:fixed; inset:0; background:#020617; display:none; align-items:center; justify-content:center; z-index:99998; padding:16px;">
+    <div style="width:100%; max-width:340px; background:#1e293b; border:1px solid #334155; border-radius:16px; padding:24px; text-align:center;">
+      <h1 style="color:#10b981; font-size:20px; margin-bottom:6px;">✦ KariotelloMpompolakiaApp</h1>
+      <p style="color:#94a3b8; font-size:12px; margin-bottom:16px;">Εισάγετε τον κωδικό πρόσβασης (μία φορά)</p>
+      <input type="password" id="liveGateInput" placeholder="Κωδικός..." onkeydown="if(event.key==='Enter') checkLiveGate();" style="margin-bottom:10px; text-align:center;">
+      <p id="liveGateErr" style="color:#fb7185; font-size:12px; margin-bottom:8px; display:none;">❌ Λάθος κωδικός</p>
+      <button class="btn-green" style="margin-top:4px;" onclick="checkLiveGate()">Είσοδος</button>
+    </div>
+  </div>
+
   <script>
+    document.title = 'KariotelloMpompolakiaApp';
+    function checkLiveGate() {
+      var val = (document.getElementById('liveGateInput').value || '').trim();
+      if (val === 'KarioBomp') {
+        localStorage.setItem('live_kario_auth', 'ok');
+        document.getElementById('livePassGate').style.display = 'none';
+      } else {
+        document.getElementById('liveGateErr').style.display = 'block';
+      }
+    }
+    window.addEventListener('DOMContentLoaded', function() {
+      if (localStorage.getItem('live_kario_auth') !== 'ok') {
+        document.getElementById('livePassGate').style.display = 'flex';
+      }
+      // Αυτόματο άνοιγμα του 1ου tab: Πρόγραμμα
+      setTimeout(function() {
+        if (typeof switchTab === 'function') switchTab('family');
+        if (typeof initFamilyTab === 'function') initFamilyTab();
+      }, 150);
+    });
     setTimeout(function() {
       var sp = document.getElementById('splashScreen');
       if (sp) {
@@ -105,7 +133,7 @@
 
   <div id="loginScreen" class="login-wrap">
     <div class="login-box">
-      <div style="text-align:center; margin-bottom:16px;"><h1>✦ SaloniCup DimisSpeakerApp</h1><p class="sub">Ιδιωτική Πρόσβαση • Δημήτρης</p></div>
+      <div style="text-align:center; margin-bottom:16px;"><h1>✦ KariotelloMpompolakiaApp</h1><p class="sub">Ιδιωτική Πρόσβαση</p></div>
       <label>Email</label><input type="email" id="loginEmail" placeholder="Το email σου">
       <label>Κωδικός Πρόσβασης</label><input type="password" id="loginPassword" placeholder="••••••••">
       <p id="loginError" style="color:#fb7185; font-size:12px; margin-top:8px;" class="hidden"></p>
@@ -115,15 +143,18 @@
 
   <div id="appScreen" class="hidden">
     <header>
-      <div><h1>✦ SaloniCup DimisSpeakerApp</h1><p class="sub">Δημήτρης • Σεζόν 2026-2027</p></div>
-      <div style="display:flex; gap:8px; align-items:center;"><span id="statusBadge" class="badge">● Online</span><button class="btn-sm" onclick="handleLogout()">Έξοδος</button></div>
+      <div><h1 style="font-size:16px;">✦ SaloniCup</h1><p class="sub">Live Πρόγραμμα & Αγώνες</p></div>
+      <div style="text-align:right;">
+        <div style="color:#10b981; font-weight:800; font-size:15px; letter-spacing:0.3px;">KariotelloMpompolakiaApp</div>
+        <span id="statusBadge" class="badge">● Online</span>
+      </div>
     </header>
 
-    <nav style="display:flex; justify-content:center; gap:10px; padding:8px; background:#1e293b; border-bottom:1px solid #334155; position:sticky; top:62px; z-index:10;">
-      <button id="tab-next" class="active" style="flex:0 0 auto; width:auto; padding:10px 22px; font-size:15px; font-weight:700; border-radius:10px;" onclick="switchTab('next')">🔥 What's Next!!!</button>
-      <button id="tab-sports" style="flex:0 0 auto; width:auto; padding:10px 22px; font-size:15px; font-weight:700; border-radius:10px;" onclick="switchTab('sports'); startLastNewsLive();">Last News!!</button>
-          <button id="tab-family" style="flex:0 0 auto; width:auto; padding:10px 22px; font-size:15px; font-weight:700; border-radius:10px;" onclick="switchTab('family'); initFamilyTab();">👨‍👩‍👧‍👦 Πρόγραμμα</button>
-	</nav>
+    <nav style="display:flex; justify-content:center; gap:8px; padding:8px; background:#1e293b; border-bottom:1px solid #334155; position:sticky; top:62px; z-index:10; overflow-x:auto;">
+      <button id="tab-family" class="active" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('family'); initFamilyTab();">👨‍👩‍👧‍👦 Πρόγραμμα</button>
+      <button id="tab-next" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('next')">🔥 What's Next!!!</button>
+      <button id="tab-sports" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('sports'); startLastNewsLive();">Last News!!</button>
+    </nav>
    <main>
       <section id="view-next">
         <style>
@@ -1492,92 +1523,108 @@
       if (tTitle) tTitle.textContent = '📅 Σήμερα — ' + todayDayName + ' (' + now.toLocaleDateString('el-GR') + ')';
       if (mTitle) mTitle.textContent = '📆 Αύριο — ' + tomDayName + ' (' + tom.toLocaleDateString('el-GR') + ')';
 
-      const dimMatches = getDimitrisCheckedMatches();
-      const allWeekly = BASE_FAMILY_WEEKLY.concat(customFamilyEvents.filter(e => e.type === 'weekly'));
-      const allDated = customFamilyEvents.filter(e => e.type === 'date' && e.date >= todayIso).concat(dimMatches.filter(e => e.date >= todayIso));
+  // Αυτόματη διαγραφή συμβάντων των οποίων πέρασε η ημερομηνία (e.date < todayIso)
+  const beforeLen = customFamilyEvents.length;
+  customFamilyEvents = customFamilyEvents.filter(e => e.type !== 'date' || !e.date || e.date >= todayIso);
+  if (customFamilyEvents.length !== beforeLen) {
+    localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
+    if (typeof syncFamilyCloud === 'function') syncFamilyCloud(true);
+  }
 
-      const todayItems = allWeekly.filter(e => e.day === todayDayName)
-        .concat(allDated.filter(e => e.date === todayIso))
-        .sort((a, b) => a.time.localeCompare(b.time));
+  const dimMatches = getDimitrisCheckedMatches();
+  const allWeekly = BASE_FAMILY_WEEKLY.concat(customFamilyEvents.filter(e => e.type === 'weekly'));
+  const allDated = customFamilyEvents.filter(e => e.type === 'date' && e.date >= todayIso)
+    .concat(dimMatches.filter(e => e.date >= todayIso));
 
-      const tomItems = allWeekly.filter(e => e.day === tomDayName)
-        .concat(allDated.filter(e => e.date === tomIso))
-        .sort((a, b) => a.time.localeCompare(b.time));
+  const todayItems = allWeekly.filter(e => e.day === todayDayName)
+    .concat(allDated.filter(e => e.date === todayIso))
+    .sort((a, b) => a.time.localeCompare(b.time));
 
-      const tBox = document.getElementById('famTodayBox');
-      if (tBox) {
-        tBox.innerHTML = todayItems.length ? todayItems.map(it => {
-          const st = getMemberStyle(it.person);
-          const isUpcoming = it.time >= nowHHMM;
-          const badge = isUpcoming
-            ? '<span style="background:#059669; color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">ΕΠΕΡΧΟΜΕΝΟ</span>'
-            : '<span style="background:#334155; color:#94a3b8; padding:2px 6px; border-radius:6px; font-size:10px;">ΠΕΡΑΣΕ</span>';
-          return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; opacity:' + (isUpcoming ? '1' : '0.6') + '; display:grid; grid-template-columns: 52px 92px 1fr auto; align-items:center; gap:8px; padding:7px 9px;">' +
-            '<b style="color:#fbbf24; font-size:13px;">' + it.time + '</b>' +
-            '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + it.person + '</span>' +
-            '<span style="font-size:14px; font-weight:600;">' + it.title + '</span>' +
-            badge +
-          '</div>';
-        }).join('') : '<p class="sub">Κανένα προγραμματισμένο συμβάν σήμερα.</p>';
-      }
+  const tomItems = allWeekly.filter(e => e.day === tomDayName)
+    .concat(allDated.filter(e => e.date === tomIso))
+    .sort((a, b) => a.time.localeCompare(b.time));
 
-      const mBox = document.getElementById('famTomorrowBox');
-      if (mBox) {
-        mBox.innerHTML = tomItems.length ? tomItems.map(it => {
-          const st = getMemberStyle(it.person);
-          return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; display:grid; grid-template-columns: 52px 92px 1fr; align-items:center; gap:8px; padding:7px 9px;">' +
-            '<b style="color:#38bdf8; font-size:13px;">' + it.time + '</b>' +
-            '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + it.person + '</span>' +
-            '<span style="font-size:14px; font-weight:600;">' + it.title + '</span>' +
-          '</div>';
-        }).join('') : '<p class="sub">Κανένα προγραμματισμένο συμβάν αύριο.</p>';
-      }
+  const tBox = document.getElementById('famTodayBox');
+  if (tBox) {
+    tBox.innerHTML = todayItems.length ? todayItems.map(it => {
+      const st = getMemberStyle(it.person);
+      const isUpcoming = it.time >= nowHHMM;
+      const badge = isUpcoming
+        ? '<span style="background:#059669; color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">ΕΠΕΡΧΟΜΕΝΟ</span>'
+        : '<span style="background:#334155; color:#94a3b8; padding:2px 6px; border-radius:6px; font-size:10px;">ΠΕΡΑΣΕ</span>';
+      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; opacity:' + (isUpcoming ? '1' : '0.6') + '; display:grid; grid-template-columns: 32px 52px 1fr auto; align-items:center; gap:6px;">' +
+        '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + it.person + '</span>' +
+        '<span style="color:#cbd5e1; font-size:13px;">' + it.time + '</span>' +
+        '<span style="font-size:13px; font-weight:600;">' + it.title + '</span>' +
+        badge +
+      '</div>';
+    }).join('') : '<p class="sub">Κανένα πρόγραμμα για σήμερα.</p>';
+  }
 
-      const grid = document.getElementById('famMembersGrid');
-      if (grid) {
-        grid.innerHTML = FAM_MEMBERS.map(m => {
-          const wList = allWeekly.filter(e => e.person === m.name);
-          const dList = allDated.filter(e => e.person === m.name).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const mBox = document.getElementById('famTomorrowBox');
+  if (mBox) {
+    mBox.innerHTML = tomItems.length ? tomItems.map(it => {
+      const st = getMemberStyle(it.person);
+      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; display:grid; grid-template-columns: 32px 52px 1fr; align-items:center; gap:6px;">' +
+        '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + it.person + '</span>' +
+        '<span style="color:#cbd5e1; font-size:13px;">' + it.time + '</span>' +
+        '<span style="font-size:13px; font-weight:600;">' + it.title + '</span>' +
+      '</div>';
+    }).join('') : '<p class="sub">Κανένα πρόγραμμα για αύριο.</p>';
+  }
 
-          let dayHtml = '';
-          FAM_ORDER.forEach(dayName => {
-            const evs = wList.filter(e => e.day === dayName).sort((a, b) => a.time.localeCompare(b.time));
-            if (evs.length) {
-              dayHtml += '<div style="margin-bottom:8px;"><div style="font-size:11px; font-weight:800; color:' + m.color + '; margin-bottom:3px;">' + dayName + '</div>' +
-                evs.map(e => {
-                  const delBtn = e.id.startsWith('cust-') ? '<button onclick="deleteFamilyEvent(\'' + e.id + '\')" style="background:none; border:none; color:#fb7185; cursor:pointer; font-size:12px;">✖</button>' : '';
-                  return '<div class="row-item" style="border-left:2px solid ' + m.hex + '; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">' +
-                    '<span><b style="color:#cbd5e1;">' + e.time + '</b> — ' + e.title + '</span>' + delBtn +
-                  '</div>';
-                }).join('') +
+  const grid = document.getElementById('famMembersGrid');
+  if (grid) {
+    grid.innerHTML = FAM_MEMBERS.map(m => {
+      const wList = allWeekly.filter(e => e.person === m.name);
+      const dList = allDated.filter(e => e.person === m.name).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+      let dayHtml = '';
+      FAM_ORDER.forEach(dayName => {
+        const evs = wList.filter(e => e.day === dayName).sort((a, b) => a.time.localeCompare(b.time));
+        if (evs.length) {
+          dayHtml += '<div style="margin-bottom:8px;"><div style="font-size:11px; font-weight:800; color:#94a3b8; margin-bottom:3px;">' + dayName + '</div>' +
+            evs.map(e => {
+              const delBtn = e.id.startsWith('cust-') ? '<button onclick="deleteFamilyEvent(\'' + e.id + '\')" class="btn-del" style="padding:2px 6px; font-size:10px;">✖</button>' : '';
+              return '<div class="row-item" style="border-left:2px solid ' + m.hex + '; padding:5px 8px; margin-bottom:4px;">' +
+                '<span><b style="color:#cbd5e1;">' + e.time + '</b> — ' + e.title + '</span>' + delBtn +
               '</div>';
-            }
-          });
-
-          let datedHtml = '';
-          if (dList.length) {
-            const secLabel = m.name === 'Δημήτρης' ? '⚽ Αγώνες & Έκτακτα' : '📌 Έκτακτα Ραντεβού';
-            datedHtml = '<div style="margin-top:8px;"><div style="font-size:11px; font-weight:800; color:' + m.color + '; margin-bottom:4px;">' + secLabel + '</div>' +
-              dList.map(e => {
-                const dFmt = e.date.split('-').reverse().slice(0, 2).join('/');
-                const delBtn = e.id.startsWith('cust-') ? '<button onclick="deleteFamilyEvent(\'' + e.id + '\')" style="background:none; border:none; color:#fb7185; cursor:pointer; font-size:12px;">✖</button>' : '';
-                return '<div class="row-item" style="border-left:2px solid ' + m.hex + '; background:rgba(255,255,255,0.04); padding:5px 8px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">' +
-                  '<span><b style="color:' + m.color + ';">' + dFmt + ' ' + e.time + '</b> — ' + e.title + '</span>' +
-                  delBtn +
-                '</div>';
-              }).join('') +
-            '</div>';
-          }
-
-          return '<div class="card" style="border-color:' + m.hex + ';">' +
-            '<h3 style="color:' + m.color + '; margin:0 0 10px 0;">' + m.icon + ' ' + m.name + '</h3>' +
-            dayHtml +
-            datedHtml +
-            ((!dayHtml && !datedHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
+            }).join('') +
           '</div>';
-        }).join('');
+        }
+      });
+
+      let datedHtml = '';
+      if (dList.length) {
+        const secLabel = m.name === 'Δημήτρης' ? '⚽ Αγώνες & Έκτακτα' : '📌 Έκτακτα Ραντεβού / Συμβάντα';
+        datedHtml = '<div style="margin-top:8px;"><div style="font-size:11px; font-weight:800; color:' + m.color + '; margin-bottom:3px;">' + secLabel + '</div>' +
+          dList.map(e => {
+            const dFmt = e.date.split('-').reverse().slice(0, 2).join('/');
+            const delBtn = e.id.startsWith('cust-') ? '<button onclick="deleteFamilyEvent(\'' + e.id + '\')" class="btn-del" style="padding:2px 6px; font-size:10px;">✖</button>' : '';
+            return '<div class="row-item" style="border-left:2px solid ' + m.hex + '; background:rgba(255,255,255,0.03); padding:5px 8px; margin-bottom:4px;">' +
+              '<span><b style="color:' + m.color + ';">' + dFmt + ' ' + e.time + '</b> — ' + e.title + '</span>' + delBtn +
+            '</div>';
+          }).join('') +
+        '</div>';
       }
-    }
+
+      return '<div class="card" style="border-color:' + m.hex + ';">' +
+        '<h3 style="color:' + m.color + '; margin:0 0 10px 0;">' + m.icon + ' ' + m.name + '</h3>' +
+        dayHtml +
+        datedHtml +
+        ((!dayHtml && !datedHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
+      '</div>';
+    }).join('');
+  }
+}
+
+// Δυναμικό αυτόματο sync κάθε 12 δευτερόλεπτα ώστε Excel & νέα συμβάντα να ενημερώνονται ζωντανά
+setInterval(async function() {
+  if (typeof syncFamilyCloud === 'function') {
+    await syncFamilyCloud(false);
+    renderFamilyTab();
+  }
+}, 12000);
   </script>
 </body>
 </html>
