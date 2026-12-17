@@ -1148,7 +1148,7 @@
                     foundRefName = savedRefsMap[exactDayKey];
                   } else {
                     const sameDayKeys = allKeys.filter(x => x.startsWith(iso + '_'));
-                    const matchIdx = items.indexOf(m);
+                    const matchIdx = dayItems.indexOf(m);
                     if (sameDayKeys[matchIdx]) foundRefName = savedRefsMap[sameDayKeys[matchIdx]];
                   }
                 }
