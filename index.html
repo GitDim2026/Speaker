@@ -1123,8 +1123,17 @@
                 : '';
 				              const rawA = (m.team_a_data && m.team_a_data.name) ? m.team_a_data.name : '';
               const rawB = (m.team_b_data && m.team_b_data.name) ? m.team_b_data.name : '';
-              const refKey = m._grTime + '_' + normTeamKey(rawA).slice(0, 5) + '_' + normTeamKey(rawB).slice(0, 5);
-              const refBadge = savedRefsMap[refKey] ? '<span style="background:rgba(168,85,247,0.2); color:#e9d5ff; border:1px solid #a855f7; padding:1px 6px; border-radius:6px; font-size:12px; font-weight:700;">🦓 ' + savedRefsMap[refKey] + '</span>' : '';
+                const cleanTm = String(m.time || '').slice(0, 5);
+                const k1 = normTeamKey(t1).slice(0, 5);
+                const k2 = normTeamKey(t2).slice(0, 5);
+                const refKey = cleanTm + '_' + k1 + '_' + k2;
+                let foundRefName = savedRefsMap[refKey] || savedRefsMap['any_' + k1 + '_' + k2] || '';
+                if (!foundRefName && typeof savedRefsMap === 'object') {
+                  const allKeys = Object.keys(savedRefsMap);
+                  const fuzzyK = allKeys.find(x => (x.startsWith(cleanTm + '_') || x.startsWith('any_')) && (x.includes(k1.slice(0, 4)) || x.includes(k2.slice(0, 4))));
+                  if (fuzzyK) foundRefName = savedRefsMap[fuzzyK];
+                }
+                const refBadge = foundRefName ? `<span style="background:rgba(168,85,247,0.22); color:#e9d5ff; border:1px solid #a855f7; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; margin-left:6px; white-space:nowrap;">📣 ${foundRefName}</span>` : '';
               const mKey = String(m.match_id || (iso + '_' + m._grTime + '_' + rawA));
               const isMine = !!myNextMatches[mKey];
               const rowBg = isMine ? 'background:rgba(16,185,129,0.16); box-shadow:0 0 0 1.5px #10b981;' : '';
