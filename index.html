@@ -1671,41 +1671,60 @@ async function importFamilyExcel(input) {
     input.value = '';
   }
 }
-      let schoolHtml = '';
-      if (typeof SCHOOL_SCHEDULES !== 'undefined' && SCHOOL_SCHEDULES[m.name] && Object.keys(SCHOOL_SCHEDULES[m.name]).length) {
-        const sDays = SCHOOL_SCHEDULES[m.name];
-        const rows = FAM_ORDER.filter(d => sDays[d] && sDays[d].length).map(d =>
-          '<div style="margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid rgba(255,255,255,0.06);">' +
-            '<div style="font-size:11px; font-weight:800; color:' + m.color + '; margin-bottom:2px;">' + d + '</div>' +
-            '<div style="font-size:11px; color:#cbd5e1; line-height:1.5;">' + sDays[d].join(' • ') + '</div>' +
-          '</div>'
-        ).join('');
-        if (rows) {
-          schoolHtml = '<div style="margin-top:12px; padding-top:10px; border-top:1px dashed #334155;">' +
-            '<div style="font-size:11px; font-weight:800; color:#93c5fd; margin-bottom:6px;">📚 Σχολικό Πρόγραμμα (08:15 – 14:10)</div>' +
-            rows +
-          '</div>';
+async function importChildSchoolExcel(input, childName) {
+  const file = input.files && input.files[0];
+  if (!file || !childName) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    const ws = wb.worksheets[0];
+
+    const daysList = ['ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ'];
+    const dayColMap = {};
+    let headerRowIdx = -1;
+
+    ws.eachRow((row, rIdx) => {
+      row.eachCell((cell, cIdx) => {
+        const up = String(cell.text || cell.value || '').trim().toUpperCase();
+        if (daysList.includes(up)) {
+          dayColMap[up] = cIdx;
+          headerRowIdx = rIdx;
         }
-      }
+      });
+    });
 
-      // Κουμπί ενημέρωσης σχολικού Excel δίπλα στο όνομα (εμφανίζεται μόνο στο index.html όπου υπάρχει η importChildSchoolExcel)
-      let childExcelBtn = '';
-      if (typeof importChildSchoolExcel === 'function' && (m.name === 'Θοδωρής' || m.name === 'Βικτώρια')) {
-        const inpId = 'schInp_' + m.name;
-        childExcelBtn = '<input type="file" id="' + inpId + '" accept=".xlsx,.xls" style="display:none;" onchange="importChildSchoolExcel(this, \'' + m.name + '\')">' +
-          '<button class="btn-sm" style="background:#334155; color:#93c5fd; border:1px solid #475569; padding:3px 8px; font-size:11px;" onclick="document.getElementById(\'' + inpId + '\').click()">📥 Excel Σχολείου</button>';
-      }
+    if (headerRowIdx === -1) {
+      alert('⚠️ Δεν βρέθηκαν στήλες ημερών (ΔΕΥΤΕΡΑ - ΠΑΡΑΣΚΕΥΗ) στο Excel.');
+      return;
+    }
+    const result = { 'ΔΕΥΤΕΡΑ': [], 'ΤΡΙΤΗ': [], 'ΤΕΤΑΡΤΗ': [], 'ΠΕΜΠΤΗ': [], 'ΠΑΡΑΣΚΕΥΗ': [] };
+    ws.eachRow((row, rIdx) => {
+      if (rIdx <= headerRowIdx) return;
+      const rawHour = String(row.getCell(1).text || row.getCell(1).value || '');
+      const tmMatch = rawHour.match(/(\d{1,2}:\d{2})/);
+      const prefix = tmMatch ? tmMatch[1] + ' ' : '';
 
-      return '<div class="card" style="border-color:' + m.hex + ';">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
-          '<h3 style="color:' + m.color + '; margin:0;">' + m.icon + ' ' + m.name + '</h3>' +
-          childExcelBtn +
-        '</div>' +
-        dayHtml +
-        datedHtml +
-        schoolHtml +
-        ((!dayHtml && !datedHtml && !schoolHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
-      '</div>';
+      daysList.forEach(d => {
+        const cIdx = dayColMap[d];
+        if (!cIdx) return;
+        let subj = String(row.getCell(cIdx).text || row.getCell(cIdx).value || '').replace(/\s+/g, ' ').trim();
+        subj = subj.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+        if (subj) result[d].push(prefix + subj);
+      });
+    });
+
+    SCHOOL_SCHEDULES[childName] = result;
+    localStorage.setItem('salonicup_school_schedules', JSON.stringify(SCHOOL_SCHEDULES));
+    renderFamilyTab();
+    await syncFamilyCloud(true);
+    alert('✅ Ενημερώθηκε το σχολικό πρόγραμμα για: ' + childName + ' και συγχρονίστηκε στο Live!');
+  } catch (err) {
+    alert('❌ Σφάλμα σχολικού Excel: ' + err.message);
+  } finally {
+    input.value = '';
+  }
+}
     async function initFamilyTab() {
       renderFamilyTab();
       await syncFamilyCloud(false);
@@ -1889,12 +1908,39 @@ async function importFamilyExcel(input) {
           }).join('') +
         '</div>';
       }
+      let schoolHtml = '';
+      if (typeof SCHOOL_SCHEDULES !== 'undefined' && SCHOOL_SCHEDULES[m.name] && Object.keys(SCHOOL_SCHEDULES[m.name]).length) {
+        const sDays = SCHOOL_SCHEDULES[m.name];
+        const rows = FAM_ORDER.filter(d => sDays[d] && sDays[d].length).map(d =>
+          '<div style="margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid rgba(255,255,255,0.06);">' +
+            '<div style="font-size:11px; font-weight:800; color:' + m.color + '; margin-bottom:2px;">' + d + '</div>' +
+            '<div style="font-size:11px; color:#cbd5e1; line-height:1.5;">' + sDays[d].join(' • ') + '</div>' +
+          '</div>'
+        ).join('');
+        if (rows) {
+          schoolHtml = '<div style="margin-top:12px; padding-top:10px; border-top:1px dashed #334155;">' +
+            '<div style="font-size:11px; font-weight:800; color:#93c5fd; margin-bottom:6px;">📚 Σχολικό Πρόγραμμα (08:15 – 14:10)</div>' +
+            rows +
+          '</div>';
+        }
+      }
+
+      let childExcelBtn = '';
+      if (typeof importChildSchoolExcel === 'function' && (m.name === 'Θοδωρής' || m.name === 'Βικτώρια')) {
+        const inpId = 'schInp_' + m.name;
+        childExcelBtn = '<input type="file" id="' + inpId + '" accept=".xlsx,.xls" style="display:none;" onchange="importChildSchoolExcel(this, \'' + m.name + '\')">' +
+          '<button class="btn-sm" style="background:#334155; color:#93c5fd; border:1px solid #475569; padding:3px 8px; font-size:11px;" onclick="document.getElementById(\'' + inpId + '\').click()">📥 Excel Σχολείου</button>';
+      }
 
       return '<div class="card" style="border-color:' + m.hex + ';">' +
-        '<h3 style="color:' + m.color + '; margin:0 0 10px 0;">' + m.icon + ' ' + m.name + '</h3>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+          '<h3 style="color:' + m.color + '; margin:0;">' + m.icon + ' ' + m.name + '</h3>' +
+          childExcelBtn +
+        '</div>' +
         dayHtml +
         datedHtml +
-        ((!dayHtml && !datedHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
+        schoolHtml +
+        ((!dayHtml && !datedHtml && !schoolHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
       '</div>';
     }).join('');
   }
