@@ -1181,7 +1181,7 @@ alert('✅ Βρέθηκαν: ' + foundCount + '\n\nOCR:\n' + lines.slice(0, 12).
         const refsObj = (typeof savedRefsMap === 'object' && savedRefsMap !== null) ? savedRefsMap : {};
         const dayPrefix = iso + '_' + cleanTm + '_';
         const anyDayPrefix = iso + '_any_';
-        let foundRefName = refsObj[dayPrefix + fullNorm12] || refsObj[dayPrefix + k1 + '_' + k2] || refsObj[anyDayPrefix + k1 + '_' + k2] || '';
+        let foundRefName = refsObj[dayPrefix + fullNorm12] || refsObj[dayPrefix + k1 + '_' + k2] || '';
         if (!foundRefName) {
           const allKeys = Object.keys(refsObj);
           const teamMatchKey = allKeys.find(k => k.startsWith(iso + '_') && (k.includes(fullNorm12) || (k1.length >= 4 && k.includes(k1)) || (k2.length >= 4 && k.includes(k2))));
