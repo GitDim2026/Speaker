@@ -1523,12 +1523,23 @@ let BASE_FAMILY_WEEKLY = JSON.parse(localStorage.getItem('salonicup_base_weekly'
       document.getElementById('famDateWrap').classList.toggle('hidden', t !== 'date');
       document.getElementById('famDayWrap').classList.toggle('hidden', t === 'date');
     }
+const DEFAULT_SCHOOL_SCHEDULES = {
+  'Θοδωρής': {
+    'ΔΕΥΤΕΡΑ': ['08:15 ΦΥΣΙΚΗ', '09:05 ΜΑΘΗΜΑΤΙΚΑ', '10:00 ΦΑΓ', '10:55 ΑΓΓΛΙΚΑ', '11:50 ΑΕΓ', '12:40 ΟΙΚΟΝΟΜΙΑ', '13:30 ΚΠΑ'],
+    'ΤΡΙΤΗ': ['08:15 ΓΛΔ', '09:05 ΘΡΗ', '10:00 ΜΑΘΗΜΑΤΙΚΑ', '10:55 ΚΠΑ', '11:50 ΜΟΥΣΙΚΗ', '12:40 ΠΛΗ1/ΤΕΧ', '13:30 ΝΕΛ'],
+    'ΤΕΤΑΡΤΗ': ['08:15 ΑΚΜ', '09:05 ΠΛΗ2/ΤΕΧ', '10:00 ΜΑΘΗΜΑΤΙΚΑ', '10:55 ΙΣΤΟΡΙΑ', '11:50 ΦΥΣΙΚΗ', '12:40 ΓΕΡ', '13:30 ΦΑΓ'],
+    'ΠΕΜΠΤΗ': ['08:15 ΘΡΗΣΚΕΥΤΙΚΑ', '09:05 ΒΙΟΛΟΓΙΑ', '10:00 ΧΗΜΕΙΑ', '10:55 ΚΑΛΛΙΤΕΧΝΙΚΑ', '11:50 ΕΡΓΔΕ', '12:40 ΓΕΡ', '13:30 ΝΕΛ'],
+    'ΠΑΡΑΣΚΕΥΗ': ['08:15 ΑΓΓΛΙΚΑ', '09:05 ΓΛΔ', '10:00 ΙΣΤΟΡΙΑ', '10:55 ΜΑΘΗΜΑΤΙΚΑ', '11:50 ΚΠΑ', '12:40 ΑΕΓ', '13:30 ΑΚΜ']
+  },
+  'Βικτώρια': {}
+};
 
+let SCHOOL_SCHEDULES = JSON.parse(localStorage.getItem('salonicup_school_schedules') || 'null') || DEFAULT_SCHOOL_SCHEDULES;
 async function syncFamilyCloud(saveMode) {
   if (typeof db === 'undefined') return;
   try {
     if (saveMode) {
-      const payload = { weekly: BASE_FAMILY_WEEKLY, custom: customFamilyEvents };
+      const payload = { weekly: BASE_FAMILY_WEEKLY, custom: customFamilyEvents, school: SCHOOL_SCHEDULES };
       await db.from('app_state').upsert({ id: 'family_schedule', data: payload, updated_at: new Date().toISOString() });
     } else {
       const res = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
@@ -1544,13 +1555,16 @@ async function syncFamilyCloud(saveMode) {
           if (Array.isArray(d.custom)) {
             customFamilyEvents = d.custom;
           }
+          if (d.school && typeof d.school === 'object') {
+            SCHOOL_SCHEDULES = Object.assign({}, DEFAULT_SCHOOL_SCHEDULES, d.school);
+            localStorage.setItem('salonicup_school_schedules', JSON.stringify(SCHOOL_SCHEDULES));
+          }
         }
         localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
       }
     }
   } catch (e) {}
 }
-
 async function importFamilyExcel(input) {
   const file = input.files && input.files[0];
   if (!file) return;
@@ -1657,7 +1671,41 @@ async function importFamilyExcel(input) {
     input.value = '';
   }
 }
+      let schoolHtml = '';
+      if (typeof SCHOOL_SCHEDULES !== 'undefined' && SCHOOL_SCHEDULES[m.name] && Object.keys(SCHOOL_SCHEDULES[m.name]).length) {
+        const sDays = SCHOOL_SCHEDULES[m.name];
+        const rows = FAM_ORDER.filter(d => sDays[d] && sDays[d].length).map(d =>
+          '<div style="margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid rgba(255,255,255,0.06);">' +
+            '<div style="font-size:11px; font-weight:800; color:' + m.color + '; margin-bottom:2px;">' + d + '</div>' +
+            '<div style="font-size:11px; color:#cbd5e1; line-height:1.5;">' + sDays[d].join(' • ') + '</div>' +
+          '</div>'
+        ).join('');
+        if (rows) {
+          schoolHtml = '<div style="margin-top:12px; padding-top:10px; border-top:1px dashed #334155;">' +
+            '<div style="font-size:11px; font-weight:800; color:#93c5fd; margin-bottom:6px;">📚 Σχολικό Πρόγραμμα (08:15 – 14:10)</div>' +
+            rows +
+          '</div>';
+        }
+      }
 
+      // Κουμπί ενημέρωσης σχολικού Excel δίπλα στο όνομα (εμφανίζεται μόνο στο index.html όπου υπάρχει η importChildSchoolExcel)
+      let childExcelBtn = '';
+      if (typeof importChildSchoolExcel === 'function' && (m.name === 'Θοδωρής' || m.name === 'Βικτώρια')) {
+        const inpId = 'schInp_' + m.name;
+        childExcelBtn = '<input type="file" id="' + inpId + '" accept=".xlsx,.xls" style="display:none;" onchange="importChildSchoolExcel(this, \'' + m.name + '\')">' +
+          '<button class="btn-sm" style="background:#334155; color:#93c5fd; border:1px solid #475569; padding:3px 8px; font-size:11px;" onclick="document.getElementById(\'' + inpId + '\').click()">📥 Excel Σχολείου</button>';
+      }
+
+      return '<div class="card" style="border-color:' + m.hex + ';">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+          '<h3 style="color:' + m.color + '; margin:0;">' + m.icon + ' ' + m.name + '</h3>' +
+          childExcelBtn +
+        '</div>' +
+        dayHtml +
+        datedHtml +
+        schoolHtml +
+        ((!dayHtml && !datedHtml && !schoolHtml) ? '<p class="sub" style="font-size:12px;">Κενό πρόγραμμα.</p>' : '') +
+      '</div>';
     async function initFamilyTab() {
       renderFamilyTab();
       await syncFamilyCloud(false);
