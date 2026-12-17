@@ -1149,7 +1149,7 @@
                     foundRefName = refsObj[exactDayKey];
                   } else {
                     const sameDayKeys = allKeys.filter(x => x.startsWith(iso + '_'));
-                    const matchIdx = Array.isArray(items) ? items.indexOf(m) : -1;
+                    const matchIdx = Array.isArray(byDate[iso]) ? byDate[iso].indexOf(m) : -1;
                     if (matchIdx >= 0 && sameDayKeys[matchIdx]) foundRefName = refsObj[sameDayKeys[matchIdx]];
                   }
                 }
