@@ -779,7 +779,22 @@ function renderChartsAndTables() {
   SPEAKERS.forEach(s => spk[s.key] = 0);
   spk.dimitris = allLogsCache.reduce((acc, l) => acc + (l.liga || 0) + (l.master || 0) + (l.trophy || 0) + (l.fantasy || 0) + (l.legends || 0), 0);
   allExpsCache.forEach(o => { if (o.speaker && spk.hasOwnProperty(o.speaker)) spk[o.speaker] += (o.matches_count || 0); }); 
- document.getElementById('tbl-weekly').innerHTML = `<table class="mini-tbl"><tr><th>Εβδ.</th><th>Δικοί</th><th>Σύνολο</th></tr>${sortedSundays.map((s, i) => `<tr><td>Εβδ ${i+1} (${formatGR(s).slice(0,5)})</td><td class="num-col">${dataMyW[i]}</td><td class="num-col">${dataAllW[i]}</td></tr>`).join('')}</table>`;
+  const cats = { liga: 0, master: 0, trophy: 0, fantasy: 0, legends: 0 };
+  const fields = { f3: 0, f4: 0, f5: 0 };
+  const hoursCount = {};
+  HOURS_LIST.forEach(h => hoursCount[h] = 0);
+  allLogsCache.forEach(l => {
+    cats.liga += (l.liga || 0);
+    cats.master += (l.master || 0);
+    cats.trophy += (l.trophy || 0);
+    cats.fantasy += (l.fantasy || 0);
+    cats.legends += (l.legends || 0);
+    fields.f3 += (l.field_3 || 0);
+    fields.f4 += (l.field_4 || 0);
+    fields.f5 += (l.field_5 || 0);
+    (l.hours || []).forEach(h => { if (hoursCount.hasOwnProperty(h)) hoursCount[h]++; });
+  });
+  document.getElementById('tbl-weekly').innerHTML = `<table class="mini-tbl"><tr><th>Εβδ.</th><th>Δικοί</th><th>Σύνολο</th></tr>${sortedSundays.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => `<tr><td>Εβδ ${i+1} (${formatGR(s).slice(0,5)})</td><td class="num-col">${dataMyW[i]}</td><td class="num-col">${dataAllW[i]}</td></tr>`).join('')}</table>`;
   document.getElementById('tbl-speakers').innerHTML = `<table class="mini-tbl"><tr><th>Speaker</th><th>Αγώνες</th></tr>${SPEAKERS.map(s => `<tr><td>${s.label}</td><td class="num-col">${spk[s.key] || 0}</td></tr>`).join('')}</table>`;
   document.getElementById('tbl-categories').innerHTML = `<table class="mini-tbl"><tr><th>Κατηγορία</th><th>Αγώνες</th></tr><tr><td>LIGA</td><td class="num-col">${cats.liga}</td></tr><tr><td>MASTER</td><td class="num-col">${cats.master}</td></tr><tr><td>SKG TROPHY</td><td class="num-col">${cats.trophy}</td></tr><tr><td>FANTASY</td><td class="num-col">${cats.fantasy}</td></tr><tr><td>LEGENDS</td><td class="num-col">${cats.legends}</td></tr></table>`;
   document.getElementById('tbl-fields').innerHTML = `<table class="mini-tbl"><tr><th>Γήπεδο</th><th>Αγώνες</th></tr><tr><td>Γήπ 3</td><td class="num-col">${fields.f3}</td></tr><tr><td>Γήπ 4</td><td class="num-col">${fields.f4}</td></tr><tr><td>Γήπ 5</td><td class="num-col">${fields.f5}</td></tr></table>`;
