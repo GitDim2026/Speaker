@@ -175,7 +175,11 @@
         <div class="card"><h3>🏆 Αγώνες ανά Κατηγορία</h3><div class="chart-split"><div><canvas id="categoriesChart" height="180"></canvas></div><div id="tbl-categories"></div></div></div>
         <div class="card"><h3>🏟️ Αγώνες ανά Γήπεδο</h3><div class="chart-split"><div><canvas id="fieldsChart" height="150"></canvas></div><div id="tbl-fields"></div></div></div>
         <div class="card"><h3>⏰ Αγώνες ανά Ώρα</h3><div class="chart-split"><div><canvas id="hoursChart" height="190"></canvas></div><div id="tbl-hours"></div></div></div>
-    <button class="btn-green" style="margin-top:0; margin-bottom:14px; background:#059669;" onclick="exportToExcel()">📥 Εξαγωγή Excel (.xlsx) στη Δική σου Μορφή</button>     
+      <div class="card">
+        <h3>📅 Αγώνες ανά Ημέρα</h3>
+        <div style="height:240px;"><canvas id="chartDay"></canvas></div>
+      </div>   
+   <button class="btn-green" style="margin-top:0; margin-bottom:14px; background:#059669;" onclick="exportToExcel()">📥 Εξαγωγή Excel (.xlsx) στη Δική σου Μορφή</button>     
 	 </section>
 
       <section id="view-cal" class="hidden">
