@@ -362,8 +362,8 @@
               </select>
             </div>
             <div id="famDateWrap">
-              <label class="sub">Ημερομηνία</label>
-              <input type="date" id="famDate" style="width:100%; padding:8px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;">
+            <label class="sub">Ημερομηνία (ΗΗ/ΜΜ/ΕΕΕΕ)</label>
+            <input type="text" id="famDate" placeholder="18/12/2026" maxlength="10" oninput="if(this.value.length===2||this.value.length===5)this.value+='/'" style="width:100%; padding:8px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;">
             </div>
             <div id="famDayWrap" class="hidden">
               <label class="sub">Ημέρα</label>
@@ -379,11 +379,9 @@
             </div>
             <div>
               <label class="sub">Ώρα</label>
-              <input type="time" id="famTime" value="18:00" style="width:100%; padding:8px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;">
-            </div>
             <div>
-              <label class="sub">Τίτλος (π.χ. Οδοντίατρος)</label>
-              <input type="text" id="famTitle" placeholder="π.χ. Οδοντίατρος" style="width:100%; padding:8px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;">
+            <label class="sub">Ώρα (24ωρη)</label>
+            <input type="text" id="famTime" value="18:00" placeholder="18:00" maxlength="5" oninput="if(this.value.length===2 && !this.value.includes(':'))this.value+=':'" style="width:100%; padding:8px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;">
             </div>
             <div style="display:flex; gap:8px;">
               <button class="btn-sm" style="background:#10b981; color:#fff; font-weight:800; padding:9px 14px;" onclick="addFamilyEvent()">💾 Αποθήκευση</button>
