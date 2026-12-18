@@ -1953,7 +1953,7 @@ async function deleteFamilyEvent(id) {
   if (grid) {
     grid.innerHTML = FAM_MEMBERS.map(m => {
 const wList = BASE_FAMILY_WEEKLY.concat(customFamilyEvents.filter(x => x.type === 'weekly')).filter(e => e.person === m.name);
-      const dList = allDated.filter(e => e.person === m.name).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+const dList = customFamilyEvents.filter(x => x.type === 'date').concat(getDimitrisCheckedMatches()).filter(c => c.person === m.name).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
       let dayHtml = '';
       FAM_ORDER.forEach(dayName => {
