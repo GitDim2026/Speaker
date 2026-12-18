@@ -1678,42 +1678,34 @@ async function syncFamilyCloud(saveMode) {
       { name: 'Βικτώρια', icon: '👧', color: '#34d399', hex: '#10b981' }
     ];
     schBox.innerHTML = children.map(ch => {
-      const sDays = SCHOOL_SCHEDULES[ch.name];
-      if (!sDays || !Object.keys(sDays).length) return '';
+      const sDays = SCHOOL_SCHEDULES[ch.name] || {};
       const activeDays = ['ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ'].filter(d => sDays[d] && sDays[d].length);
-      if (!activeDays.length) return '';
 
-      let childExcelBtn = '';
-      if (typeof importChildSchoolExcel === 'function') {
-        const inpId = 'schInp_' + ch.name;
-        childExcelBtn = '<input type="file" id="' + inpId + '" accept=".xlsx,.xls" style="display:none;" onchange="importChildSchoolExcel(this, \'' + ch.name + '\')">' +
-          '<button class="btn-sm" style="background:#334155; color:#93c5fd; border:1px solid #475569; padding:5px 10px; font-size:12px;" onclick="document.getElementById(\'' + inpId + '\').click()">📥 Excel Σχολείου</button>';
-      }
-
-      const colsHtml = activeDays.map(d => {
-        const itemsHtml = sDays[d].map((line, idx) => {
-          const mTime = line.match(/^(\d{1,2}:\d{2})\s+(.*)$/);
-          const tm = mTime ? mTime[1] : ((idx + 1) + 'η');
-          const rest = mTime ? mTime[2] : line;
-          return '<div style="background:#0f172a; border-left:2px solid ' + ch.hex + '; border-radius:6px; padding:5px 7px; margin-bottom:5px; font-size:11px;">' +
-            '<div style="color:' + ch.color + '; font-weight:800;">' + (idx + 1) + 'η • ' + tm + '</div>' +
-            '<div style="color:#f1f5f9; font-weight:600; margin-top:1px; line-height:1.3;">' + rest + '</div>' +
-          '</div>';
-        }).join('');
-        return '<div style="background:rgba(15,23,42,0.45); border:1px solid #334155; border-radius:10px; padding:8px;">' +
-          '<div style="font-size:12px; font-weight:800; color:' + ch.color + '; margin-bottom:6px; text-align:center;">' + d + '</div>' +
-          itemsHtml +
-        '</div>';
-      }).join('');
+      const bodyHtml = activeDays.length
+        ? '<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px;">' +
+            activeDays.map(d => {
+              const itemsHtml = sDays[d].map((line, idx) => {
+                const mTime = line.match(/^(\d{1,2}:\d{2})\s+(.*)$/);
+                const tm = mTime ? mTime[1] : ((idx + 1) + 'η');
+                const rest = mTime ? mTime[2] : line;
+                return '<div style="background:#0f172a; border-left:2px solid ' + ch.hex + '; border-radius:6px; padding:5px 7px; margin-bottom:5px; font-size:11px;">' +
+                  '<div style="color:' + ch.color + '; font-weight:800;">' + (idx + 1) + 'η • ' + tm + '</div>' +
+                  '<div style="color:#f1f5f9; font-weight:600; margin-top:1px; line-height:1.3;">' + rest + '</div>' +
+                '</div>';
+              }).join('');
+              return '<div style="background:rgba(15,23,42,0.45); border:1px solid #334155; border-radius:10px; padding:8px;">' +
+                '<div style="font-size:12px; font-weight:800; color:' + ch.color + '; margin-bottom:6px; text-align:center;">' + d + '</div>' +
+                itemsHtml +
+              '</div>';
+            }).join('') +
+          '</div>'
+        : '<p class="sub" style="font-size:12px; margin:0;">Δεν έχει φορτωθεί ακόμα σχολικό πρόγραμμα.</p>';
 
       return '<div class="card" style="border-color:' + ch.hex + '; margin-bottom:16px;">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
           '<h3 style="color:' + ch.color + '; margin:0; font-size:16px;">📚 Σχολικό Πρόγραμμα — ' + ch.icon + ' ' + ch.name + '</h3>' +
-          childExcelBtn +
         '</div>' +
-        '<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px;">' +
-          colsHtml +
-        '</div>' +
+        bodyHtml +
       '</div>';
     }).join('');
   }
