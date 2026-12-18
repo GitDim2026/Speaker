@@ -1949,18 +1949,6 @@ async function deleteFamilyEvent(id) {
     }).join('') : '<p class="sub">Κανένα πρόγραμμα για αύριο.</p>';
   }
   }
-  const mBox = document.getElementById('famTomorrowBox');
-  if (mBox) {
-    mBox.innerHTML = tomItems.length ? tomItems.map(it => {
-      const st = getMemberStyle(it.person);
-      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; display:grid; grid-template-columns: 32px 52px 1fr; align-items:center; gap:6px;">' +
-        '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + it.person + '</span>' +
-        '<span style="color:#cbd5e1; font-size:13px;">' + it.time + '</span>' +
-        '<span style="font-size:13px; font-weight:600;">' + it.title + '</span>' +
-      '</div>';
-    }).join('') : '<p class="sub">Κανένα πρόγραμμα για αύριο.</p>';
-  }
-
   const grid = document.getElementById('famMembersGrid');
   if (grid) {
     grid.innerHTML = FAM_MEMBERS.map(m => {
