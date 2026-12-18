@@ -172,7 +172,7 @@
         </div>
         <div class="card"><h3>📈 Αγώνες ανά Εβδομάδα</h3><div class="chart-split"><div><canvas id="weeklyChart" height="220"></canvas></div><div id="tbl-weekly" style="max-height:240px; overflow-y:auto;"></div></div></div>
         <div class="card"><h3>📊 Αγώνες ανά Speaker</h3><div class="chart-split"><div><canvas id="speakersChart" height="210"></canvas></div><div id="tbl-speakers"></div></div></div>
-        <div class="card"><h3>🏆 Αγώνες ανά Κατηγορία</h3><div class="chart-split"><div><canvas id="categoriesChart" height="180"></canvas></div><div id="tbl-categories"></div></div></div>
+      <div class="card"><h3>🏆 Αγώνες ανά Κατηγορία</h3><div class="chart-split"><canvas id="catChart" height="210"></canvas><div id="tbl-categories"></div></div></div>
         <div class="card"><h3>🏟️ Αγώνες ανά Γήπεδο</h3><div class="chart-split"><div><canvas id="fieldsChart" height="150"></canvas></div><div id="tbl-fields"></div></div></div>
         <div class="card"><h3>⏰ Αγώνες ανά Ώρα</h3><div class="chart-split"><div><canvas id="hoursChart" height="190"></canvas></div><div id="tbl-hours"></div></div></div>
       <div class="card"><h3>📅 Αγώνες ανά Ημέρα</h3><div class="chart-split"><canvas id="dayChart" height="210"></canvas><div id="tbl-days"></div></div></div>
@@ -760,11 +760,12 @@ function renderChartsAndTables(myTot, grandTot, cats, fields, hoursCount) {
   const dataAllW = sortedSundays.map(s => weekMap[s].all);
   const dataPctW = sortedSundays.map(s => weekMap[s].all > 0 ? Math.round((weekMap[s].my / weekMap[s].all) * 100) : 0);
 
-  const spk = {};
+  const spk = { dimitris: myTot };
   SPEAKERS.forEach(s => spk[s.key] = 0);
   (allOthersCache || []).forEach(row => {
     SPEAKERS.forEach(s => { spk[s.key] += (row[s.key] || 0); });
   });
+  const allSpeakersList = [{ key: 'dimitris', label: 'Δημήτρης' }].concat(SPEAKERS);
 
   const dayOrder = ['ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ', 'ΚΥΡΙΑΚΗ'];
   const dayShort = { 'ΔΕΥΤΕΡΑ': 'ΔΕ', 'ΤΡΙΤΗ': 'ΤΡ', 'ΤΕΤΑΡΤΗ': 'ΤΕ', 'ΠΕΜΠΤΗ': 'ΠΕ', 'ΠΑΡΑΣΚΕΥΗ': 'ΠΑ', 'ΣΑΒΒΑΤΟ': 'ΣΑ', 'ΚΥΡΙΑΚΗ': 'ΚΥ' };
@@ -781,7 +782,7 @@ function renderChartsAndTables(myTot, grandTot, cats, fields, hoursCount) {
   const activeDays = dayOrder.filter(d => dayCounts[d] > 0 || ['ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ', 'ΚΥΡΙΑΚΗ'].includes(d));
 
   document.getElementById('tbl-weekly').innerHTML = `<table class="mini-tbl"><tr><th>Εβδ.</th><th>Δικοί</th><th>Σύνολο</th><th>%</th></tr>${sortedSundays.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => `<tr><td>Εβδ ${i+1} (${formatGR(s).slice(0,5)})</td><td class="num-col">${dataMyW[i]}</td><td class="num-col">${dataAllW[i]}</td><td class="num-col" style="color:#fbbf24;">${dataPctW[i]}%</td></tr>`).join('')}</table>`;
-  document.getElementById('tbl-speakers').innerHTML = `<table class="mini-tbl"><tr><th>Speaker</th><th>Αγώνες</th></tr>${SPEAKERS.map(s => `<tr><td>${s.label}</td><td class="num-col">${spk[s.key] || 0}</td></tr>`).join('')}</table>`;
+  document.getElementById('tbl-speakers').innerHTML = `<table class="mini-tbl"><tr><th>Speaker</th><th>Αγώνες</th></tr>${allSpeakersList.map(s => `<tr><td>${s.label}</td><td class="num-col">${spk[s.key] || 0}</td></tr>`).join('')}</table>`;
   document.getElementById('tbl-categories').innerHTML = `<table class="mini-tbl"><tr><th>Κατηγορία</th><th>Αγώνες</th></tr><tr><td>LIGA</td><td class="num-col">${cats.liga}</td></tr><tr><td>MASTER</td><td class="num-col">${cats.master}</td></tr><tr><td>SKG TROPHY</td><td class="num-col">${cats.trophy}</td></tr><tr><td>FANTASY</td><td class="num-col">${cats.fantasy}</td></tr><tr><td>LEGENDS</td><td class="num-col">${cats.legends}</td></tr></table>`;
   document.getElementById('tbl-fields').innerHTML = `<table class="mini-tbl"><tr><th>Γήπεδο</th><th>Αγώνες</th></tr><tr><td>Γήπ 3</td><td class="num-col">${fields.f3}</td></tr><tr><td>Γήπ 4</td><td class="num-col">${fields.f4}</td></tr><tr><td>Γήπ 5</td><td class="num-col">${fields.f5}</td></tr></table>`;
   document.getElementById('tbl-hours').innerHTML = `<table class="mini-tbl"><tr><th>Ώρα</th><th>Αγώνες</th></tr>${HOURS_LIST.map(h => `<tr><td>${h}</td><td class="num-col">${hoursCount[h]}</td></tr>`).join('')}</table>`;
@@ -811,7 +812,7 @@ function renderChartsAndTables(myTot, grandTot, cats, fields, hoursCount) {
       plugins: { datalabels: dcfg }
     }
   });
-  drawChart('speakersChart', { type: 'bar', data: { labels: SPEAKERS.map(s => s.label), datasets: [{ data: SPEAKERS.map(s => spk[s.key] || 0), backgroundColor: '#6366f1', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
+  drawChart('speakersChart', { type: 'bar', data: { labels: allSpeakersList.map(s => s.label), datasets: [{ data: allSpeakersList.map(s => spk[s.key] || 0), backgroundColor: '#6366f1', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
   drawChart('catChart', { type: 'bar', data: { labels: ['Liga', 'Master', 'Trophy', 'Fantasy', 'Legends'], datasets: [{ data: [cats.liga, cats.master, cats.trophy, cats.fantasy, cats.legends], backgroundColor: ['#0284c7', '#7c3aed', '#d97706', '#059669', '#dc2626'], borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
   drawChart('fieldsChart', { type: 'bar', data: { labels: ['Γήπ 3', 'Γήπ 4', 'Γήπ 5'], datasets: [{ data: [fields.f3, fields.f4, fields.f5], backgroundColor: ['#f43f5e', '#8b5cf6', '#10b981'], borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
   drawChart('hoursChart', { type: 'bar', data: { labels: HOURS_LIST, datasets: [{ data: HOURS_LIST.map(h => hoursCount[h]), backgroundColor: '#06b6d4', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
