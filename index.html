@@ -748,7 +748,7 @@ function renderChartsAndTables() {
     weekMap[sun].my += mCnt;
     weekMap[sun].all += mCnt;
   });
-  allOtherLogsCache.forEach(o => {
+  allExpsCache.forEach(o => {
     if (!o.match_date) return;
     const sun = getSundayISO(o.match_date);
     if (!weekMap[sun]) weekMap[sun] = { my: 0, all: 0 };
