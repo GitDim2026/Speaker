@@ -438,10 +438,12 @@
 
     window.onload = async () => {
       initUI();
-      const { data: { session } } = await db.auth.getSession();
-      if (session) showApp();
+      if (typeof showApp === 'function') showApp();
+      if (typeof syncFamilyCloud === 'function') {
+        await syncFamilyCloud(false);
+        if (typeof renderFamilyTab === 'function') renderFamilyTab();
+      }
     };
-
     async function pasteTextFromClipboard() {
       try {
         const text = await navigator.clipboard.readText();
@@ -1452,15 +1454,15 @@ const DEFAULT_SCHOOL_SCHEDULES = {
 
 let SCHOOL_SCHEDULES = JSON.parse(localStorage.getItem('salonicup_school_schedules') || 'null') || DEFAULT_SCHOOL_SCHEDULES;
 async function syncFamilyCloud(saveMode) {
-  if (typeof db === 'undefined') return;
   try {
     if (saveMode) {
       const payload = { weekly: BASE_FAMILY_WEEKLY, custom: customFamilyEvents, school: SCHOOL_SCHEDULES };
-      await db.from('app_state').upsert({ id: 'family_schedule', data: payload, updated_at: new Date().toISOString() });
+      const { error } = await db.from('app_state').upsert({ id: 'family_schedule', data: payload, updated_at: new Date().toISOString() });
+      if (error) console.error('Cloud save error:', error);
     } else {
-      const res = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
-      if (res && res.data && res.data.data) {
-        const d = res.data.data;
+      const { data, error } = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
+      if (!error && data && data.data) {
+        const d = data.data;
         if (Array.isArray(d)) {
           customFamilyEvents = d;
         } else {
@@ -1479,7 +1481,9 @@ async function syncFamilyCloud(saveMode) {
         localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    console.error('Sync exception:', e);
+  }
 }
     async function initFamilyTab() {
       const mb = document.getElementById('myMatchesBox');
@@ -1490,38 +1494,50 @@ async function syncFamilyCloud(saveMode) {
       await syncFamilyCloud(false);
       renderFamilyTab();
     }
-    async function addFamilyEvent() {
-      const person = document.getElementById('famPerson').value;
-      const type = document.getElementById('famType').value;
-      const dateVal = document.getElementById('famDate').value;
-      const dayVal = document.getElementById('famDay').value;
+let isFamBusy = false;
+
+async function saveFamilyEvent() {
+  const person = (document.getElementById('famPerson').value || '').trim();
+  const type = document.getElementById('famType').value;
+  const dateVal = document.getElementById('famDate').value;
+  const dayVal = document.getElementById('famDay').value;
   const timeVal = document.getElementById('famTime').value || '00:00';
-      const titleVal = (document.getElementById('famTitle').value || '').trim();
-      if (!titleVal) { alert('Γράψε έναν τίτλο (π.χ. Οδοντίατρος)'); return; }
-      if (type === 'date' && !dateVal) { alert('Επίλεξε ημερομηνία'); return; }
+  const titleVal = (document.getElementById('famTitle').value || '').trim();
+  if (!titleVal) { alert('Γράψε έναν τίτλο (π.χ. Οδοντίατρος)'); return; }
+  if (type === 'date' && !dateVal) { alert('Επίλεξε ημερομηνία'); return; }
 
-      customFamilyEvents.push({
-        id: 'cust-' + Date.now(),
-        person: person,
-        type: type,
-        date: type === 'date' ? dateVal : '',
-        day: type === 'weekly' ? dayVal : FAM_DAYS[new Date(dateVal + 'T12:00:00').getDay()],
-        time: timeVal,
-        title: titleVal
-      });
-      localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
-      document.getElementById('famTitle').value = '';
-      toggleFamForm();
-      renderFamilyTab();
-      await syncFamilyCloud(true);
-    }
+  isFamBusy = true;
+  try {
+    customFamilyEvents.push({
+      id: 'cust-' + Date.now(),
+      person: person || 'Δημήτρης',
+      type: type,
+      date: type === 'date' ? dateVal : '',
+      day: type === 'weekly' ? dayVal : FAM_DAYS[new Date(dateVal + 'T12:00:00').getDay()],
+      time: timeVal,
+      title: titleVal
+    });
+    localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
+    document.getElementById('famTitle').value = '';
+    toggleFamForm();
+    renderFamilyTab();
+    await syncFamilyCloud(true);
+  } finally {
+    isFamBusy = false;
+  }
+}
 
-    async function deleteFamilyEvent(id) {
-      customFamilyEvents = customFamilyEvents.filter(x => x.id !== id);
-      localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
-      renderFamilyTab();
-      await syncFamilyCloud(true);
-    }
+async function deleteFamilyEvent(id) {
+  isFamBusy = true;
+  try {
+    customFamilyEvents = customFamilyEvents.filter(x => String(x.id) !== String(id));
+    localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
+    renderFamilyTab();
+    await syncFamilyCloud(true);
+  } finally {
+    isFamBusy = false;
+  }
+}
 
     function getMemberStyle(name) {
       return FAM_MEMBERS.find(m => m.name === name) || { name: name, icon: '👤', color: '#94a3b8', hex: '#64748b' };
@@ -1610,15 +1626,34 @@ async function syncFamilyCloud(saveMode) {
       const badge = isUpcoming
         ? '<span style="background:#059669; color:#fff; padding:2px 6px; border-radius:6px; font-size:10px; font-weight:800;">ΕΠΕΡΧΟΜΕΝΟ</span>'
         : '<span style="background:#334155; color:#94a3b8; padding:2px 6px; border-radius:6px; font-size:10px;">ΠΕΡΑΣΕ</span>';
-      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; opacity:' + (isUpcoming ? '1' : '0.6') + '; display:grid; grid-template-columns: 32px 52px 1fr auto; align-items:center; gap:6px;">' +
+      const delBtn = (it.id && String(it.id).startsWith('cust-'))
+        ? '<button onclick="deleteFamilyEvent(\'' + it.id + '\')" class="btn-del" style="padding:2px 6px; font-size:10px; margin-left:4px;">✖</button>'
+        : '';
+      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; opacity:' + (isUpcoming ? '1' : '0.6') + '; display:grid; grid-template-columns: auto 48px 1fr auto auto; align-items:center; gap:6px;">' +
         '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + it.person + '</span>' +
         '<span style="color:#cbd5e1; font-size:13px;">' + it.time + '</span>' +
         '<span style="font-size:13px; font-weight:600;">' + it.title + '</span>' +
         badge +
+        delBtn +
       '</div>';
     }).join('') : '<p class="sub">Κανένα πρόγραμμα για σήμερα.</p>';
   }
 
+  const mBox = document.getElementById('famTomorrowBox');
+  if (mBox) {
+    mBox.innerHTML = tomItems.length ? tomItems.map(it => {
+      const st = getMemberStyle(it.person);
+      const delBtn = (it.id && String(it.id).startsWith('cust-'))
+        ? '<button onclick="deleteFamilyEvent(\'' + it.id + '\')" class="btn-del" style="padding:2px 6px; font-size:10px;">✖</button>'
+        : '';
+      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; display:grid; grid-template-columns: auto 48px 1fr auto; align-items:center; gap:6px;">' +
+        '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + it.person + '</span>' +
+        '<span style="color:#cbd5e1; font-size:13px;">' + it.time + '</span>' +
+        '<span style="font-size:13px; font-weight:600;">' + it.title + '</span>' +
+        delBtn +
+      '</div>';
+    }).join('') : '<p class="sub">Κανένα πρόγραμμα για αύριο.</p>';
+  }
   const mBox = document.getElementById('famTomorrowBox');
   if (mBox) {
     mBox.innerHTML = tomItems.length ? tomItems.map(it => {
@@ -1716,6 +1751,8 @@ async function syncFamilyCloud(saveMode) {
 
 // Δυναμικό αυτόματο sync κάθε 12 δευτερόλεπτα ώστε Excel & νέα συμβάντα να ενημερώνονται ζωντανά
 setInterval(async function() {
+setInterval(async function() {
+  if (isFamBusy) return;
   if (typeof syncFamilyCloud === 'function') {
     await syncFamilyCloud(false);
     renderFamilyTab();
