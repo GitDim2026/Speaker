@@ -1056,6 +1056,9 @@
             const dObj = new Date(iso + 'T12:00:00');
 			const dayMatchesArr = [];
             const items = byDate[iso].sort(function(a, b) {
+              const fA = parseInt(String(a.field || a.pitch || '99').replace(/\D/g, ''), 10) || 99;
+              const fB = parseInt(String(b.field || b.pitch || '99').replace(/\D/g, ''), 10) || 99;
+              if (fA !== fB) return fA - fB;
               return String(a._grTime || '').localeCompare(String(b._grTime || ''));
             }).map(function(m) {
               const lg = lgMap[m.league_id] || { name: 'Liga', color: '#34d399', hex: '#10b981' };
