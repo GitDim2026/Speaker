@@ -1929,6 +1929,7 @@ async function deleteFamilyEvent(id) {
       '</div>';
     }).join('') : '<p class="sub">Κανένα πρόγραμμα για αύριο.</p>';
   }
+  }
   const mBox = document.getElementById('famTomorrowBox');
   if (mBox) {
     mBox.innerHTML = tomItems.length ? tomItems.map(it => {
