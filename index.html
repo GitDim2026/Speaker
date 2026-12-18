@@ -1952,7 +1952,7 @@ async function deleteFamilyEvent(id) {
   const grid = document.getElementById('famMembersGrid');
   if (grid) {
     grid.innerHTML = FAM_MEMBERS.map(m => {
-      const wList = allWeekly.filter(e => e.person === m.name);
+const wList = BASE_FAMILY_WEEKLY.concat(customFamilyEvents.filter(x => x.type === 'weekly')).filter(e => e.person === m.name);
       const dList = allDated.filter(e => e.person === m.name).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
       let dayHtml = '';
