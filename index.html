@@ -730,8 +730,7 @@
 
     function drawChart(id, cfg) { if (chartInstances[id]) chartInstances[id].destroy(); chartInstances[id] = new Chart(document.getElementById(id), cfg); }
 
-function renderChartsAndTables() {
-  // Βρίσκουμε την Κυριακή κάθε αγώνα ώστε να πιάνει ΠΑΝΤΑ και την τρέχουσα εβδομάδα!
+function renderChartsAndTables(myTot, grandTot, cats, fields, hoursCount) {
   const getSundayISO = (dateStr) => {
     const d = new Date(dateStr + 'T12:00:00');
     const diff = (7 - d.getDay()) % 7;
@@ -748,19 +747,25 @@ function renderChartsAndTables() {
     weekMap[sun].my += mCnt;
     weekMap[sun].all += mCnt;
   });
-  allExpsCache.forEach(o => {
-    if (!o.match_date) return;
-    const sun = getSundayISO(o.match_date);
+  (allOthersCache || []).forEach(row => {
+    if (!row.week_end_date) return;
+    const sun = getSundayISO(row.week_end_date);
     if (!weekMap[sun]) weekMap[sun] = { my: 0, all: 0 };
-    weekMap[sun].all += (o.matches_count || 0);
+    SPEAKERS.forEach(s => { weekMap[sun].all += (row[s.key] || 0); });
   });
 
   const sortedSundays = Object.keys(weekMap).sort();
   const wLabels = sortedSundays.map((_, idx) => 'Εβδ ' + (idx + 1));
   const dataMyW = sortedSundays.map(s => weekMap[s].my);
   const dataAllW = sortedSundays.map(s => weekMap[s].all);
+  const dataPctW = sortedSundays.map(s => weekMap[s].all > 0 ? Math.round((weekMap[s].my / weekMap[s].all) * 100) : 0);
 
-  // Υπολογισμός ανά Ημέρα (Τετάρτη έως Κυριακή + τυχόν Δευ/Τρι)
+  const spk = {};
+  SPEAKERS.forEach(s => spk[s.key] = 0);
+  (allOthersCache || []).forEach(row => {
+    SPEAKERS.forEach(s => { spk[s.key] += (row[s.key] || 0); });
+  });
+
   const dayOrder = ['ΔΕΥΤΕΡΑ', 'ΤΡΙΤΗ', 'ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ', 'ΚΥΡΙΑΚΗ'];
   const dayShort = { 'ΔΕΥΤΕΡΑ': 'ΔΕ', 'ΤΡΙΤΗ': 'ΤΡ', 'ΤΕΤΑΡΤΗ': 'ΤΕ', 'ΠΕΜΠΤΗ': 'ΠΕ', 'ΠΑΡΑΣΚΕΥΗ': 'ΠΑ', 'ΣΑΒΒΑΤΟ': 'ΣΑ', 'ΚΥΡΙΑΚΗ': 'ΚΥ' };
   const dayCounts = { 'ΔΕΥΤΕΡΑ': 0, 'ΤΡΙΤΗ': 0, 'ΤΕΤΑΡΤΗ': 0, 'ΠΕΜΠΤΗ': 0, 'ΠΑΡΑΣΚΕΥΗ': 0, 'ΣΑΒΒΑΤΟ': 0, 'ΚΥΡΙΑΚΗ': 0 };
@@ -775,26 +780,7 @@ function renderChartsAndTables() {
   });
   const activeDays = dayOrder.filter(d => dayCounts[d] > 0 || ['ΤΕΤΑΡΤΗ', 'ΠΕΜΠΤΗ', 'ΠΑΡΑΣΚΕΥΗ', 'ΣΑΒΒΑΤΟ', 'ΚΥΡΙΑΚΗ'].includes(d));
 
-  const spk = {};
-  SPEAKERS.forEach(s => spk[s.key] = 0);
-  spk.dimitris = allLogsCache.reduce((acc, l) => acc + (l.liga || 0) + (l.master || 0) + (l.trophy || 0) + (l.fantasy || 0) + (l.legends || 0), 0);
-  allExpsCache.forEach(o => { if (o.speaker && spk.hasOwnProperty(o.speaker)) spk[o.speaker] += (o.matches_count || 0); }); 
-  const cats = { liga: 0, master: 0, trophy: 0, fantasy: 0, legends: 0 };
-  const fields = { f3: 0, f4: 0, f5: 0 };
-  const hoursCount = {};
-  HOURS_LIST.forEach(h => hoursCount[h] = 0);
-  allLogsCache.forEach(l => {
-    cats.liga += (l.liga || 0);
-    cats.master += (l.master || 0);
-    cats.trophy += (l.trophy || 0);
-    cats.fantasy += (l.fantasy || 0);
-    cats.legends += (l.legends || 0);
-    fields.f3 += (l.field_3 || 0);
-    fields.f4 += (l.field_4 || 0);
-    fields.f5 += (l.field_5 || 0);
-    (l.hours || []).forEach(h => { if (hoursCount.hasOwnProperty(h)) hoursCount[h]++; });
-  });
-  document.getElementById('tbl-weekly').innerHTML = `<table class="mini-tbl"><tr><th>Εβδ.</th><th>Δικοί</th><th>Σύνολο</th></tr>${sortedSundays.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => `<tr><td>Εβδ ${i+1} (${formatGR(s).slice(0,5)})</td><td class="num-col">${dataMyW[i]}</td><td class="num-col">${dataAllW[i]}</td></tr>`).join('')}</table>`;
+  document.getElementById('tbl-weekly').innerHTML = `<table class="mini-tbl"><tr><th>Εβδ.</th><th>Δικοί</th><th>Σύνολο</th><th>%</th></tr>${sortedSundays.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => `<tr><td>Εβδ ${i+1} (${formatGR(s).slice(0,5)})</td><td class="num-col">${dataMyW[i]}</td><td class="num-col">${dataAllW[i]}</td><td class="num-col" style="color:#fbbf24;">${dataPctW[i]}%</td></tr>`).join('')}</table>`;
   document.getElementById('tbl-speakers').innerHTML = `<table class="mini-tbl"><tr><th>Speaker</th><th>Αγώνες</th></tr>${SPEAKERS.map(s => `<tr><td>${s.label}</td><td class="num-col">${spk[s.key] || 0}</td></tr>`).join('')}</table>`;
   document.getElementById('tbl-categories').innerHTML = `<table class="mini-tbl"><tr><th>Κατηγορία</th><th>Αγώνες</th></tr><tr><td>LIGA</td><td class="num-col">${cats.liga}</td></tr><tr><td>MASTER</td><td class="num-col">${cats.master}</td></tr><tr><td>SKG TROPHY</td><td class="num-col">${cats.trophy}</td></tr><tr><td>FANTASY</td><td class="num-col">${cats.fantasy}</td></tr><tr><td>LEGENDS</td><td class="num-col">${cats.legends}</td></tr></table>`;
   document.getElementById('tbl-fields').innerHTML = `<table class="mini-tbl"><tr><th>Γήπεδο</th><th>Αγώνες</th></tr><tr><td>Γήπ 3</td><td class="num-col">${fields.f3}</td></tr><tr><td>Γήπ 4</td><td class="num-col">${fields.f4}</td></tr><tr><td>Γήπ 5</td><td class="num-col">${fields.f5}</td></tr></table>`;
@@ -804,7 +790,27 @@ function renderChartsAndTables() {
   }
 
   const dcfg = { color: '#f8fafc', anchor: 'end', align: 'top', offset: 2, font: { weight: 'bold', size: 10 }, formatter: v => v > 0 ? v : '' };
-  drawChart('weeklyChart', { type: 'line', data: { labels: wLabels, datasets: [{ label: 'Εγώ', data: dataMyW, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.2)', fill: true, tension: 0.3 }, { label: 'Σύνολο', data: dataAllW, borderColor: '#94a3b8', borderDash: [4,4], tension: 0.3 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { datalabels: dcfg } } });
+  drawChart('weeklyChart', {
+    type: 'line',
+    data: {
+      labels: wLabels,
+      datasets: [
+        { label: 'Δικοί μου', data: dataMyW, yAxisID: 'y', borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.2)', fill: true, tension: 0.3 },
+        { label: 'Σύνολο', data: dataAllW, yAxisID: 'y', borderColor: '#94a3b8', borderDash: [4, 4], tension: 0.3 },
+        { label: 'Ποσοστό %', data: dataPctW, yAxisID: 'y1', borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.15)', tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 20 } },
+      scales: {
+        y: { beginAtZero: true, position: 'left' },
+        y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#fbbf24', callback: v => v + '%' } }
+      },
+      plugins: { datalabels: dcfg }
+    }
+  });
   drawChart('speakersChart', { type: 'bar', data: { labels: SPEAKERS.map(s => s.label), datasets: [{ data: SPEAKERS.map(s => spk[s.key] || 0), backgroundColor: '#6366f1', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
   drawChart('catChart', { type: 'bar', data: { labels: ['Liga', 'Master', 'Trophy', 'Fantasy', 'Legends'], datasets: [{ data: [cats.liga, cats.master, cats.trophy, cats.fantasy, cats.legends], backgroundColor: ['#0284c7', '#7c3aed', '#d97706', '#059669', '#dc2626'], borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
   drawChart('fieldsChart', { type: 'bar', data: { labels: ['Γήπ 3', 'Γήπ 4', 'Γήπ 5'], datasets: [{ data: [fields.f3, fields.f4, fields.f5], backgroundColor: ['#f43f5e', '#8b5cf6', '#10b981'], borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
@@ -812,7 +818,8 @@ function renderChartsAndTables() {
   if (document.getElementById('dayChart')) {
     drawChart('dayChart', { type: 'bar', data: { labels: activeDays.map(d => dayShort[d] || d), datasets: [{ data: activeDays.map(d => dayCounts[d]), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
   }
-    }
+}
+
 
     async function exportToExcel() {
       if (!window.ExcelJS) return alert('Περίμενε 2 δευτερόλεπτα!');
