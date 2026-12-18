@@ -1515,7 +1515,10 @@ let BASE_FAMILY_WEEKLY = JSON.parse(localStorage.getItem('salonicup_base_weekly'
       const f = document.getElementById('famAddForm');
       if (f) f.classList.toggle('hidden');
       const dInp = document.getElementById('famDate');
-      if (dInp && !dInp.value) dInp.value = new Date().toISOString().slice(0, 10);
+    if (dInp && !dInp.value) {
+      const n = new Date();
+      dInp.value = String(n.getDate()).padStart(2, '0') + '/' + String(n.getMonth() + 1).padStart(2, '0') + '/' + n.getFullYear();
+    }
     }
 
     function toggleFamDateMode() {
