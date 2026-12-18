@@ -1739,7 +1739,6 @@ async function deleteFamilyEvent(id) {
 
 // Δυναμικό αυτόματο sync κάθε 12 δευτερόλεπτα ώστε Excel & νέα συμβάντα να ενημερώνονται ζωντανά
 setInterval(async function() {
-setInterval(async function() {
   if (isFamBusy) return;
   if (typeof syncFamilyCloud === 'function') {
     await syncFamilyCloud(false);
