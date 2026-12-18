@@ -2004,39 +2004,6 @@ async function importChildSchoolExcel(input, childName) {
       '</div>';
     }).join('');
   }
-              return '<div style="background:rgba(15,23,42,0.45); border:1px solid #334155; border-radius:10px; padding:8px;">' +
-                '<div style="font-size:12px; font-weight:800; color:' + ch.color + '; margin-bottom:6px; text-align:center;">' + d + '</div>' +
-                itemsHtml +
-              '</div>';
-            }).join('') +
-          '</div>'
-        : '<p class="sub" style="font-size:12px; margin:0;">Δεν έχει φορτωθεί ακόμα σχολικό πρόγραμμα. Πάτησε «📥 Excel Σχολείου» για προσθήκη.</p>';
-
-      return '<div class="card" style="border-color:' + ch.hex + '; margin-bottom:16px;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
-          '<h3 style="color:' + ch.color + '; margin:0; font-size:16px;">📚 Σχολικό Πρόγραμμα — ' + ch.icon + ' ' + ch.name + '</h3>' +
-          childExcelBtn +
-        '</div>' +
-        bodyHtml +
-      '</div>';
-    }).join('');
-  }
-        return '<div style="background:rgba(15,23,42,0.45); border:1px solid #334155; border-radius:10px; padding:8px;">' +
-          '<div style="font-size:12px; font-weight:800; color:' + ch.color + '; margin-bottom:6px; text-align:center;">' + d + '</div>' +
-          itemsHtml +
-        '</div>';
-      }).join('');
-
-      return '<div class="card" style="border-color:' + ch.hex + '; margin-bottom:16px;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
-          '<h3 style="color:' + ch.color + '; margin:0; font-size:16px;">📚 Σχολικό Πρόγραμμα — ' + ch.icon + ' ' + ch.name + '</h3>' +
-          childExcelBtn +
-        '</div>' +
-        '<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px;">' +
-          colsHtml +
-        '</div>' +
-      '</div>';
-    }).join('');
   }
 }
 
