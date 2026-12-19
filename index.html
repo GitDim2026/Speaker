@@ -2089,7 +2089,7 @@ async function deleteFamilyEvent(id) {
       const st = getMemberStyle(ev.person);
       return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; display:grid; grid-template-columns: auto 85px 48px 1fr auto; align-items:center; gap:8px;">' +
         '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + ev.person + '</span>' +
-        '<span style="color:#fbbf24; font-size:12px; font-weight:700;">' + formatGR(ev.date) + '</span>' +
+'<span style="color:#fbbf24; font-size:12px; font-weight:700;">' + ev.date.split('-').reverse().join('/') + '</span>' +
         '<span style="color:#cbd5e1; font-size:13px;">' + ev.time + '</span>' +
         '<span style="font-size:13px; font-weight:600;">' + ev.title + '</span>' +
         '<button onclick="deleteFamilyEvent(\'' + ev.id + '\')" class="btn-del" style="padding:2px 7px; font-size:11px;">✖</button>' +
