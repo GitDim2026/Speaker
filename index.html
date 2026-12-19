@@ -1915,12 +1915,23 @@ let isFamBusy = false;
 async function saveFamilyEvent() {
   const person = (document.getElementById('famPerson').value || '').trim();
   const type = document.getElementById('famType').value;
-  const dateVal = document.getElementById('famDate').value;
+  let rawDate = (document.getElementById('famDate').value || '').trim();
   const dayVal = document.getElementById('famDay').value;
-  const timeVal = document.getElementById('famTime').value || '00:00';
+  let timeVal = (document.getElementById('famTime').value || '00:00').trim();
   const titleVal = (document.getElementById('famTitle').value || '').trim();
+
   if (!titleVal) { alert('Γράψε έναν τίτλο (π.χ. Οδοντίατρος)'); return; }
-  if (type === 'date' && !dateVal) { alert('Επίλεξε ημερομηνία'); return; }
+
+  let dateVal = rawDate;
+  const dm = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (dm) {
+    dateVal = dm[3] + '-' + dm[2].padStart(2, '0') + '-' + dm[1].padStart(2, '0');
+  }
+
+  if (type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+    alert('Γράψε σωστή ημερομηνία (π.χ. 29/12/2026)');
+    return;
+  }
 
   isFamBusy = true;
   try {
@@ -1942,7 +1953,6 @@ async function saveFamilyEvent() {
     isFamBusy = false;
   }
 }
-
 async function deleteFamilyEvent(id) {
   isFamBusy = true;
   try {
