@@ -2083,7 +2083,7 @@ async function deleteFamilyEvent(id) {
     const upBox = document.getElementById('famUpcomingBox');
   if (upBox) {
     const upcomingEvents = customFamilyEvents
-      .filter(e => e.type === 'date' && e.date >= todayISO)
+.filter(e => e.type === 'date' && e.date >= new Date().toISOString().slice(0, 10))
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     upBox.innerHTML = upcomingEvents.length ? upcomingEvents.map(ev => {
       const st = getMemberStyle(ev.person);
