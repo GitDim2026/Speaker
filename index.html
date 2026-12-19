@@ -717,7 +717,6 @@
         if (hoursCount.hasOwnProperty(cleanH)) hoursCount[cleanH]++;
       });
     });
-      allLogsCache.forEach(r => { cats.liga+=r.liga; cats.master+=r.master; cats.trophy+=r.trophy; cats.fantasy+=r.fantasy; cats.legends+=r.legends; fields.f3+=r.field_3; fields.f4+=r.field_4; fields.f5+=r.field_5; inc+=+r.total_eur||0; ext+=+r.extra_eur||0; (r.hours||[]).forEach(h=>{if(hoursCount[h]!==undefined)hoursCount[h]++;}); });
       const myTot = cats.liga+cats.master+cats.trophy+cats.fantasy+cats.legends;
       document.getElementById('stat-total-matches').textContent = myTot;
       const totExp = allExpsCache.reduce((a,b)=>a+Number(b.amount),0);
