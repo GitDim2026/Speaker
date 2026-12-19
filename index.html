@@ -708,7 +708,6 @@
       if (lr.error) return;
       allLogsCache = lr.data||[]; allExpsCache = er.data||[]; allOthersCache = sr.data||[];
       let cats={liga:0,master:0,trophy:0,fantasy:0,legends:0}, fields={f3:0,f4:0,f5:0}, hoursCount={}, inc=0, ext=0;
-    let cats = {liga:0,master:0,trophy:0,fantasy:0,legends:0}, fields = {f3:0,f4:0,f5:0}, hoursCount = {}, inc = 0, ext = 0;
     HOURS_LIST.forEach(h => hoursCount[h] = 0);
     allLogsCache.forEach(r => {
       cats.liga += r.liga; cats.master += r.master; cats.trophy += r.trophy; cats.fantasy += r.fantasy; cats.legends += r.legends;
