@@ -812,12 +812,47 @@ function renderChartsAndTables(myTot, grandTot, cats, fields, hoursCount) {
       plugins: { datalabels: dcfg }
     }
   });
-  drawChart('speakersChart', { type: 'bar', data: { labels: allSpeakersList.map(s => s.label), datasets: [{ data: allSpeakersList.map(s => spk[s.key] || 0), backgroundColor: '#6366f1', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
+  drawChart('speakersChart', {
+    type: 'bar',
+    data: {
+      labels: allSpeakersList.map(s => s.label),
+      datasets: [{
+        data: allSpeakersList.map(s => spk[s.key] || 0),
+        backgroundColor: allSpeakersList.map(s => s.key === 'dimitris' ? '#ef4444' : '#6366f1'),
+        borderRadius: 4
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } }
+  });
   drawChart('catChart', { type: 'bar', data: { labels: ['Liga', 'Master', 'Trophy', 'Fantasy', 'Legends'], datasets: [{ data: [cats.liga, cats.master, cats.trophy, cats.fantasy, cats.legends], backgroundColor: ['#0284c7', '#7c3aed', '#d97706', '#059669', '#dc2626'], borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
   drawChart('fieldsChart', { type: 'bar', data: { labels: ['Γήπ 3', 'Γήπ 4', 'Γήπ 5'], datasets: [{ data: [fields.f3, fields.f4, fields.f5], backgroundColor: ['#f43f5e', '#8b5cf6', '#10b981'], borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
-  drawChart('hoursChart', { type: 'bar', data: { labels: HOURS_LIST, datasets: [{ data: HOURS_LIST.map(h => hoursCount[h]), backgroundColor: '#06b6d4', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
+  const hourPalette = ['#38bdf8', '#818cf8', '#a78bfa', '#f472b6', '#fb7185', '#fb923c', '#facc15', '#34d399', '#2dd4bf', '#60a5fa'];
+  drawChart('hoursChart', {
+    type: 'bar',
+    data: {
+      labels: HOURS_LIST,
+      datasets: [{
+        data: HOURS_LIST.map(h => hoursCount[h]),
+        backgroundColor: HOURS_LIST.map((_, i) => hourPalette[i % hourPalette.length]),
+        borderRadius: 4
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } }
+  });
+  const dayPalette = ['#38bdf8', '#a855f7', '#ec4899', '#f59e0b', '#10b981', '#6366f1', '#ef4444'];
   if (document.getElementById('dayChart')) {
-    drawChart('dayChart', { type: 'bar', data: { labels: activeDays.map(d => dayShort[d] || d), datasets: [{ data: activeDays.map(d => dayCounts[d]), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } } });
+    drawChart('dayChart', {
+      type: 'bar',
+      data: {
+        labels: activeDays.map(d => dayShort[d] || d),
+        datasets: [{
+          data: activeDays.map(d => dayCounts[d]),
+          backgroundColor: activeDays.map((_, i) => dayPalette[i % dayPalette.length]),
+          borderRadius: 4
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, datalabels: dcfg } }
+    });
   }
 }
 
