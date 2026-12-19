@@ -195,7 +195,7 @@
         </div>
         <div class="card"><h3>📈 Αγώνες ανά Εβδομάδα</h3><div class="chart-split"><div><canvas id="weeklyChart" height="220"></canvas></div><div id="tbl-weekly" style="max-height:240px; overflow-y:auto;"></div></div></div>
         <div class="card"><h3>📊 Αγώνες ανά Speaker</h3><div class="chart-split"><div><canvas id="speakersChart" height="210"></canvas></div><div id="tbl-speakers"></div></div></div>
-        <div class="card"><h3>🏆 Αγώνες ανά Κατηγορία</h3><div class="chart-split"><div><canvas id="categoriesChart" height="180"></canvas></div><div id="tbl-categories"></div></div></div>
+<div class="card"><h3>🏆 Αγώνες ανά Κατηγορία</h3><div class="chart-split"><canvas id="catChart" height="210"></canvas><div id="tbl-categories"></div></div></div>
         <div class="card"><h3>🏟️ Αγώνες ανά Γήπεδο</h3><div class="chart-split"><div><canvas id="fieldsChart" height="150"></canvas></div><div id="tbl-fields"></div></div></div>
         <div class="card"><h3>⏰ Αγώνες ανά Ώρα</h3><div class="chart-split"><div><canvas id="hoursChart" height="190"></canvas></div><div id="tbl-hours"></div></div></div>
     <button class="btn-green" style="margin-top:0; margin-bottom:14px; background:#059669;" onclick="exportToExcel()">📥 Εξαγωγή Excel (.xlsx) στη Δική σου Μορφή</button>     
@@ -418,7 +418,10 @@
             <div id="famTomorrowBox"></div>
           </div>
         </div>
-
+    <div class="card" style="margin-top:14px; border-left:4px solid #f59e0b;">
+      <h3 style="margin-bottom:8px; color:#fbbf24;">📌 Επερχόμενα Έκτακτα Συμβάντα</h3>
+      <div id="famUpcomingBox"></div>
+    </div>
         <div class="fam-members-grid" id="famMembersGrid"></div>
 		  <div id="famSchoolSection" style="margin-top:18px;"></div>
       </section>
@@ -767,14 +770,36 @@
         const t = mS+oS; wLabels.push(formatGR(endD).slice(0,5)); myW.push(mS); totW.push(t); wPcts.push(t>0 ? Number(((mS/t)*100).toFixed(1)) : 0);
       });
 
-      document.getElementById('tbl-weekly').innerHTML = '<table class="mini-tbl"><tr><th>Εβδ.</th><th>Εσύ</th><th>Σύν.</th><th>%</th></tr>' + wLabels.map((l, i) => ({ l, m: myW[i], t: totW[i], p: wPcts[i] })).reverse().map(x => `<tr><td>${x.l}</td><td style="color:#34d399;">${x.m}</td><td>${x.t}</td><td style="color:#fbbf24;">${x.p}%</td></tr>`).join('') + '</table>';
+  const dataPctW = sortedSundays.map((s, i) => weekMap[s].all > 0 ? Math.round((weekMap[s].my / weekMap[s].all) * 100) : 0);
+
+  document.getElementById('tbl-weekly').innerHTML = `<table class="mini-tbl"><tr><th>Εβδ.</th><th>Δικοί</th><th>Σύνολο</th><th>%</th></tr>${sortedSundays.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => `<tr><td>Εβδ ${i+1} (${formatGR(s).slice(0,5)})</td><td class="num-col">${dataMyW[i]}</td><td class="num-col">${dataAllW[i]}</td><td class="num-col" style="color:#fbbf24;">${dataPctW[i]}%</td></tr>`).join('')}</table>`;
       document.getElementById('tbl-speakers').innerHTML = `<table class="mini-tbl"><tr><th>Speaker</th><th>Αγώνες</th></tr><tr><td style="color:#fb7185;font-weight:bold;">ΔΗΜΗΤΡΗΣ</td><td>${myTotal}</td></tr>` + SPEAKERS.map(s=>`<tr><td>${s.label}</td><td>${spTotals[s.key]} (${(myTotal+Object.values(spTotals).reduce((a,b)=>a+b,0))>0?((spTotals[s.key]/(myTotal+Object.values(spTotals).reduce((a,b)=>a+b,0)))*100).toFixed(1):0}%)</td></tr>`).join('') + `</table>`;
       document.getElementById('tbl-categories').innerHTML = `<table class="mini-tbl"><tr><th>Κατηγορία</th><th>Αγώνες</th></tr><tr><td style="color:#facc15;">Liga</td><td>${cats.liga}</td></tr><tr><td style="color:#34d399;">Master</td><td>${cats.master}</td></tr><tr><td style="color:#f87171;">SKG Trophy</td><td>${cats.trophy}</td></tr><tr><td style="color:#60a5fa;">Fantasy</td><td>${cats.fantasy}</td></tr><tr><td style="color:#c084fc;">Legends</td><td>${cats.legends}</td></tr></table>`;
       document.getElementById('tbl-fields').innerHTML = `<table class="mini-tbl"><tr><th>Γήπεδο</th><th>Αγώνες</th></tr><tr><td>Γήπεδο 3</td><td>${fields.f3}</td></tr><tr><td>Γήπεδο 4</td><td>${fields.f4}</td></tr><tr><td>Γήπεδο 5</td><td>${fields.f5}</td></tr></table>`;
       document.getElementById('tbl-hours').innerHTML = `<table class="mini-tbl"><tr><th>Ώρα</th><th>Αγώνες</th></tr>` + HOURS_LIST.map(h=>`<tr><td>${h}</td><td>${hoursCount[h]}</td></tr>`).join('') + `</table>`;
 
       const bCfg = { color:'#f8fafc', anchor:'end', align:'top', offset:-2, font:{weight:'bold',size:10}, formatter:v=>v>0?v:'' };
-      drawChart('weeklyChart', { type:'line', data:{ labels:wLabels, datasets:[ {label:'Εσύ',data:myW,borderColor:'#10b981',tension:0.3,yAxisID:'y',datalabels:{color:'#34d399',align:'bottom',font:{size:9,weight:'bold'}}}, {label:'Σύνολο',data:totW,borderColor:'#38bdf8',tension:0.3,yAxisID:'y',datalabels:{color:'#7dd3fc',align:'top',font:{size:9,weight:'bold'}}}, {label:'%',data:wPcts,borderColor:'#f59e0b',borderDash:[4,4],tension:0.3,yAxisID:'y1',datalabels:{color:'#fbbf24',align:'top',font:{size:8,weight:'bold'},formatter:v=>Math.round(v)+'%'}} ] }, options:{ layout:{padding:{top:16}}, plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}}, scales:{ x:{ticks:{color:'#94a3b8'}}, y:{position:'left',ticks:{color:'#94a3b8'},beginAtZero:true}, y1:{position:'right',ticks:{color:'#f59e0b',callback:v=>v+'%'},beginAtZero:true,max:115,grid:{drawOnChartArea:false}} } } });
+  drawChart('weeklyChart', {
+    type: 'line',
+    data: {
+      labels: wLabels,
+      datasets: [
+        { label: 'Δικοί μου', data: dataMyW, yAxisID: 'y', borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.2)', fill: true, tension: 0.3 },
+        { label: 'Σύνολο', data: dataAllW, yAxisID: 'y', borderColor: '#94a3b8', borderDash: [4, 4], tension: 0.3 },
+        { label: 'Ποσοστό %', data: dataPctW, yAxisID: 'y1', borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.15)', tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 20 } },
+      scales: {
+        y: { beginAtZero: true, position: 'left' },
+        y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#fbbf24', callback: v => v + '%' } }
+      },
+      plugins: { datalabels: dcfg }
+    }
+  });
       drawChart('speakersChart', { type:'bar', data:{ labels:['ΔΗΜΗΤΡΗΣ',...SPEAKERS.map(s=>s.label)], datasets:[{data:[myTotal,...SPEAKERS.map(s=>spTotals[s.key])],backgroundColor:['#e11d48',...SPEAKERS.map(()=>'#0284c7')],borderRadius:5}] }, options:{ layout:{padding:{top:16}}, plugins:{legend:{display:false},datalabels:bCfg}, scales:{x:{ticks:{color:'#94a3b8',font:{size:9}}},y:{ticks:{color:'#94a3b8'},beginAtZero:true}} } });
       drawChart('categoriesChart', { type:'bar', data:{ labels:['Liga','Master','Trophy','Fantasy','Legends'], datasets:[{data:[cats.liga,cats.master,cats.trophy,cats.fantasy,cats.legends],backgroundColor:['#eab308', '#10b981', '#ef4444', '#3b82f6', '#a855f7'],borderRadius:5}] }, options:{ layout:{padding:{top:16}}, plugins:{legend:{display:false},datalabels:bCfg}, scales:{x:{ticks:{color:'#cbd5e1',font:{size:10}}},y:{ticks:{color:'#94a3b8'},beginAtZero:true}} } });
       drawChart('fieldsChart', { type:'bar', data:{ labels:['Γηπ 3','Γηπ 4','Γηπ 5'], datasets:[{data:[fields.f3,fields.f4,fields.f5],backgroundColor:['#34d399','#10b981','#059669'],borderRadius:5}] }, options:{ indexAxis:'y', layout:{padding:{right:22}}, plugins:{legend:{display:false},datalabels:{color:'#f8fafc',anchor:'end',align:'right',offset:3,font:{weight:'bold',size:10}}}, scales:{x:{ticks:{color:'#94a3b8'},beginAtZero:true},y:{ticks:{color:'#cbd5e1',font:{size:11}}}} } });
@@ -1673,6 +1698,23 @@ async function deleteFamilyEvent(id) {
       '</div>';
     }).join('') : '<p class="sub">Κανένα πρόγραμμα για αύριο.</p>';
   }
+    const upBox = document.getElementById('famUpcomingBox');
+  if (upBox) {
+    const upcomingEvents = customFamilyEvents
+      .filter(e => e.type === 'date' && e.date >= todayISO)
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    upBox.innerHTML = upcomingEvents.length ? upcomingEvents.map(ev => {
+      const st = getMemberStyle(ev.person);
+      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; display:grid; grid-template-columns: auto 85px 48px 1fr auto; align-items:center; gap:8px;">' +
+        '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + ev.person + '</span>' +
+        '<span style="color:#fbbf24; font-size:12px; font-weight:700;">' + formatGR(ev.date) + '</span>' +
+        '<span style="color:#cbd5e1; font-size:13px;">' + ev.time + '</span>' +
+        '<span style="font-size:13px; font-weight:600;">' + ev.title + '</span>' +
+        '<button onclick="deleteFamilyEvent(\'' + ev.id + '\')" class="btn-del" style="padding:2px 7px; font-size:11px;">✖</button>' +
+      '</div>';
+    }).join('') : '<p class="sub">Δεν υπάρχουν προγραμματισμένα έκτακτα συμβάντα.</p>';
+  }
+
   const grid = document.getElementById('famMembersGrid');
   if (grid) {
     grid.innerHTML = FAM_MEMBERS.map(m => {
