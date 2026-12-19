@@ -400,7 +400,10 @@
             <div id="famTomorrowBox"></div>
           </div>
         </div>
-
+    <div class="card" style="margin-top:14px; border-left:4px solid #f59e0b;">
+      <h3 style="margin-bottom:8px; color:#fbbf24;">📌 Επερχόμενα Έκτακτα Συμβάντα</h3>
+      <div id="famUpcomingBox"></div>
+    </div>
 <div id="famMembersGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin-top:16px;"></div>
 		  <div id="famSchoolSection" style="margin-top:18px;"></div>
       </section>
@@ -676,7 +679,7 @@
           const dl = allLogsCache.filter(l => l.match_date === ds);
           const tot = dl.reduce((s, r) => s + r.liga + r.master + r.trophy + r.fantasy + r.legends, 0);
           const hn = dl.some(r => r.notes?.trim());
-          const histTot = {'2026-09-17':1,'2026-09-18':4,'2026-09-19':4,'2026-09-20':6,'2026-09-24':2,'2026-09-25':5,'2026-09-26':4,'2026-09-27':6,'2026-10-01':0,'2026-10-02':7,'2026-10-03':5,'2026-10-04':6,'2026-10-08':3,'2026-10-09':8,'2026-10-10':5,'2026-10-11':8,'2026-10-14':1,'2026-10-15':6,'2026-10-16':7,'2026-10-17':3,'2026-10-18':1,'2026-10-22':3,'2026-10-23':10,'2026-10-24':3,'2026-10-25':4,'2026-10-29':3,'2026-10-30':4,'2026-10-31':7,'2026-11-01':8,'2026-11-05':3,'2026-11-06':9,'2026-11-07':7,'2026-11-08':4,'2026-11-12':2,'2026-11-13':4,'2026-11-14':5,'2026-11-15':7,'2026-11-19':2,'2026-11-20':3,'2026-11-21':0,'2026-11-22':8,'2026-11-25':1,'2026-11-26':2,'2026-11-27':5,'2026-11-28':3,'2026-11-29':0,'2026-12-02':1,'2026-12-03':3,'2026-12-04':4,'2026-12-05':2,'2026-12-06':6,'2026-12-09':1,'2026-12-10':2,'2026-12-11':6,'2026-12-12':4,'2026-12-13':5};
+          const histTot = {'2026-09-17':1,'2026-09-18':4,'2026-09-19':4,'2026-09-20':6,'2026-09-24':2,'2026-09-25':5,'2026-09-26':4,'2026-09-27':6,'2026-10-01':0,'2026-10-02':7,'2026-10-03':5,'2026-10-04':6,'2026-10-08':3,'2026-10-09':8,'2026-10-10':5,'2026-10-11':8,'2026-10-14':1,'2026-10-15':6,'2026-10-16':7,'2026-10-17':3,'2026-10-18':1,'2026-10-22':3,'2026-10-23':10,'2026-10-24':3,'2026-10-25':4,'2026-10-29':3,'2026-10-30':4,'2026-10-31':7,'2026-11-01':8,'2026-11-05':3,'2026-11-06':9,'2026-11-07':7,'2026-11-08':4,'2026-11-12':2,'2026-11-13':4,'2026-11-14':5,'2026-11-15':7,'2026-11-19':2,'2026-11-20':3,'2026-11-21':0,'2026-11-22':8,'2026-11-25':1,'2026-11-26':2,'2026-11-27':5,'2026-11-28':3,'2026-11-29':0,'2026-12-02':1,'2026-12-03':3,'2026-12-04':4,'2026-12-05':2,'2026-12-06':6,'2026-12-09':1,'2026-12-10':2,'2026-12-11':6,'2026-12-12':4,'2026-12-13':5'2026-12-18':7};
           const othDay = allOthersCache.filter(o => o.week_end_date === ds).reduce((a, row) => a + SPEAKERS.reduce((sA, sp) => sA + (row[sp.key] || 0), 0), 0);
           const dayAll = histTot[ds] !== undefined ? histTot[ds] : (tot + othDay);
           const lbl = dayAll > tot ? `${tot} από ${dayAll}` : `${tot} αγ.`;
@@ -711,7 +714,7 @@
     HOURS_LIST.forEach(h => hoursCount[h] = 0);
     allLogsCache.forEach(r => {
       cats.liga += r.liga; cats.master += r.master; cats.trophy += r.trophy; cats.fantasy += r.fantasy; cats.legends += r.legends;
-      fields.f3 += r.field_3; fields.f4 += r.field_4; fields.f5 += r.field_5; inc += r.income; ext += r.extra;
+      fields.f3 += r.field_3; fields.f4 += r.field_4; fields.f5 += r.field_5; inc += (Number(r.total_eur) || Number(r.income) || 0); ext += (Number(r.extra_eur) || Number(r.extra) || 0);
       (r.hours || []).forEach(rawH => {
         const cleanH = String(rawH || '').trim().replace('.', ':');
         if (hoursCount.hasOwnProperty(cleanH)) hoursCount[cleanH]++;
@@ -2066,6 +2069,38 @@ async function deleteFamilyEvent(id) {
       '</div>';
     }).join('') : '<p class="sub">Κανένα πρόγραμμα για αύριο.</p>';
   }
+  }
+    const upBox = document.getElementById('famUpcomingBox');
+  if (upBox) {
+    const upcomingEvents = customFamilyEvents
+      .filter(e => e.type === 'date' && e.date >= todayISO)
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    upBox.innerHTML = upcomingEvents.length ? upcomingEvents.map(ev => {
+      const st = getMemberStyle(ev.person);
+      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; display:grid; grid-template-columns: auto 85px 48px 1fr auto; align-items:center; gap:8px;">' +
+        '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + ev.person + '</span>' +
+        '<span style="color:#fbbf24; font-size:12px; font-weight:700;">' + formatGR(ev.date) + '</span>' +
+        '<span style="color:#cbd5e1; font-size:13px;">' + ev.time + '</span>' +
+        '<span style="font-size:13px; font-weight:600;">' + ev.title + '</span>' +
+        '<button onclick="deleteFamilyEvent(\'' + ev.id + '\')" class="btn-del" style="padding:2px 7px; font-size:11px;">✖</button>' +
+      '</div>';
+    }).join('') : '<p class="sub">Δεν υπάρχουν προγραμματισμένα έκτακτα συμβάντα.</p>';
+  }
+  const upBox = document.getElementById('famUpcomingBox');
+  if (upBox) {
+    const upcomingEvents = customFamilyEvents
+      .filter(e => e.type === 'date' && e.date >= todayISO)
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    upBox.innerHTML = upcomingEvents.length ? upcomingEvents.map(ev => {
+      const st = getMemberStyle(ev.person);
+      return '<div class="row-item" style="border-left:3px solid ' + st.hex + '; display:grid; grid-template-columns: auto 85px 48px 1fr auto; align-items:center; gap:8px;">' +
+        '<span style="color:' + st.color + '; font-weight:700; font-size:13px;">' + st.icon + ' ' + ev.person + '</span>' +
+        '<span style="color:#fbbf24; font-size:12px; font-weight:700;">' + formatGR(ev.date) + '</span>' +
+        '<span style="color:#cbd5e1; font-size:13px;">' + ev.time + '</span>' +
+        '<span style="font-size:13px; font-weight:600;">' + ev.title + '</span>' +
+        '<button onclick="deleteFamilyEvent(\'' + ev.id + '\')" class="btn-del" style="padding:2px 7px; font-size:11px;">✖</button>' +
+      '</div>';
+    }).join('') : '<p class="sub">Δεν υπάρχουν προγραμματισμένα έκτακτα συμβάντα.</p>';
   }
   const grid = document.getElementById('famMembersGrid');
   if (grid) {
