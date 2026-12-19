@@ -1912,11 +1912,13 @@ async function importChildSchoolExcel(input, childName) {
     }
 let isFamBusy = false;
 
+let lastFamWrite = 0;
+
 async function saveFamilyEvent() {
   const person = (document.getElementById('famPerson').value || '').trim();
   const type = document.getElementById('famType').value;
   let rawDate = (document.getElementById('famDate').value || '').trim();
-  const dayVal = document.getElementById('famDay').value;
+  const dayVal = document.getElementById('famDay') ? document.getElementById('famDay').value : 'ΔΕΥΤΕΡΑ';
   let timeVal = (document.getElementById('famTime').value || '00:00').trim();
   const titleVal = (document.getElementById('famTitle').value || '').trim();
 
@@ -1933,10 +1935,11 @@ async function saveFamilyEvent() {
     return;
   }
 
+  lastFamWrite = Date.now();
   isFamBusy = true;
   try {
     customFamilyEvents.push({
-      id: 'cust-' + Date.now(),
+      id: 'cust-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
       person: person || 'Δημήτρης',
       type: type,
       date: type === 'date' ? dateVal : '',
@@ -1953,7 +1956,9 @@ async function saveFamilyEvent() {
     isFamBusy = false;
   }
 }
+
 async function deleteFamilyEvent(id) {
+  lastFamWrite = Date.now();
   isFamBusy = true;
   try {
     customFamilyEvents = customFamilyEvents.filter(x => String(x.id) !== String(id));
