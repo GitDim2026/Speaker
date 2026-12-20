@@ -2322,8 +2322,8 @@ async function processMatchesWorkbook(wb) {
     });
 
        const dayMatches = liga + master + trophy + fantasy + legends;
-    const venueTotalDay = Number(getCellVal(row, 17)) || 0;
-    let cleanNote = (notesByDate[matchIso] || '').replace(/\[TOTAL_DAY:\d+\]\s*/g, '').trim();
+    const venueTotalDay = Number(getCellVal(row, 15)) || 0;
+    let cleanNote = (notesByDate[matchIso] || '').replace(/\[.*?\]\s*/g, '').trim();
     if (venueTotalDay > 0) {
       cleanNote = `[TOTAL_DAY:${venueTotalDay}]` + (cleanNote ? ' ' + cleanNote : '');
     }
