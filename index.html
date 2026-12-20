@@ -2391,34 +2391,39 @@ async function importMatchesExcel(input) {
 }
 
 async function syncFromGoogleDrive() {
-  let driveUrl = localStorage.getItem('salonicup_drive_xlsx_url') || '';
-  if (!driveUrl) {
-    driveUrl = prompt('Επικόλλησε το link του αρχείου από Google Drive / Google Sheets (μία φορά):');
-    if (!driveUrl) return;
-    localStorage.setItem('salonicup_drive_xlsx_url', driveUrl.trim());
+  const SHEET_ID = '1sat0Vwj2Uuu_PM5NeXl7o5EG5cLMAYBg';
+  var sl3 = String.fromCharCode(47);
+  const candidates = [
+    'https:' + sl3 + sl3 + 'docs.' + 'google.com' + sl3 + 'spreadsheets' + sl3 + 'd' + sl3 + SHEET_ID + sl3 + 'export?format=xlsx',
+    'https:' + sl3 + sl3 + 'drive.' + 'google.com' + sl3 + 'uc?export=download&id=' + SHEET_ID
+  ];
+
+  let buf = null;
+  for (let i = 0; i < candidates.length; i++) {
+    try {
+      const proxyUrl = 'https:' + sl3 + sl3 + 'corsproxy.io' + sl3 + '?' + encodeURIComponent(candidates[i]);
+      const resp = await fetch(proxyUrl);
+      if (resp.ok) {
+        const ab = await resp.arrayBuffer();
+        if (ab && ab.byteLength > 2000) {
+          buf = ab;
+          break;
+        }
+      }
+    } catch (e) {}
   }
+
+  if (!buf) {
+    alert('❌ Δεν ήταν δυνατή η λήψη από Google Drive. Δοκίμασε προσωρινά το κουμπί 📊 Excel Αγώνων.');
+    return;
+  }
+
   try {
-    let fetchUrl = driveUrl.trim();
-    const idMatch = fetchUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
-    if (idMatch) {
-    const idMatch = fetchUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
-    if (idMatch) {
-      var sl3 = String.fromCharCode(47);
-      var rawDrive = 'https:' + sl3 + sl3 + 'drive.' + 'google.com' + sl3 + 'uc?export=download&id=' + idMatch[1];
-      fetchUrl = 'https:' + sl3 + sl3 + 'corsproxy.io' + sl3 + '?' + encodeURIComponent(rawDrive);
-    }
-    }
-    const resp = await fetch(fetchUrl);
-    if (!resp.ok) {
-      localStorage.removeItem('salonicup_drive_xlsx_url');
-      throw new Error('Δεν ήταν δυνατή η πρόσβαση. Βεβαιώσου ότι το αρχείο στο Drive έχει "Όποιος έχει τον σύνδεσμο -> Προβολή".');
-    }
-    const buf = await resp.arrayBuffer();
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buf);
     await processMatchesWorkbook(wb);
   } catch (err) {
-    alert('❌ Σφάλμα Google Drive: ' + (err && err.message ? err.message : err));
+    alert('❌ Σφάλμα ανάγνωσης αρχείου Drive: ' + (err && err.message ? err.message : err));
   }
 }
 
