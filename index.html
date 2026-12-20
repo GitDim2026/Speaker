@@ -2281,13 +2281,16 @@ async function processMatchesWorkbook(wb) {
   ws.eachRow({ includeEmpty: false }, (row, rIdx) => {
     if (rIdx < 8) return;
 
-    // 1. Έξοδα Σεζόν (Αυτόματες στήλες: expDateCol, expDateCol+1, expDateCol+2)
-    const expIso = toIsoDate(getCellVal(row, expDateCol));
-    const expDesc = String(getCellVal(row, expDateCol + 1) || '').trim();
-    const expAmt = Number(getCellVal(row, expDateCol + 2)) || 0;
-    if (expIso && expIso <= todayIso && expAmt > 0 && expDesc.toUpperCase() !== 'ΕΞΟΔΑ') {
-      parsedExpenses.push({ exp_date: expIso, description: expDesc, amount: expAmt });
+        // 1. Έξοδα Σεζόν (Στήλες W=23 Ημερομηνία, X=24 Περιγραφή, Y=25 Ποσό, από γραμμή 9)
+    if (rIdx >= 9) {
+      const expIso = toIsoDate(getCellVal(row, 23));
+      const expDesc = String(getCellVal(row, 24) || '').trim();
+      const expAmt = Number(getCellVal(row, 25)) || 0;
+      if (expIso && expIso <= todayIso && expAmt > 0) {
+        parsedExpenses.push({ exp_date: expIso, description: expDesc, amount: expAmt });
+      }
     }
+
 
     // 2. Αγώνες Δημήτρη & Υπόλοιπων Speakers (μόνο έως σήμερα)
     if (stopReadingMatches) return;
