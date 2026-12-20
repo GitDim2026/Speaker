@@ -216,7 +216,9 @@
         <div class="card smart-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
             <strong style="font-size:13px; color:#6ee7b7;">⚡ Γρήγορη Εισαγωγή</strong>
-            <div style="display:flex; gap:6px;">
+                         <input type="file" id="excelMatchesInput" accept=".xlsx,.xls" class="hidden" onchange="importMatchesExcel(this)">
+              <button type="button" class="btn-sm" style="background:#059669; color:#fff;" onclick="document.getElementById('excelMatchesInput').click()">📊 Excel Αγώνων</button>
+		   <div style="display:flex; gap:6px;">
               <input type="file" id="ocrImageInput" accept="image/*" class="hidden" onchange="handleImageOCR(event)">
               <button type="button" class="btn-sm" style="background:#8b5cf6; color:#fff;" onclick="document.getElementById('ocrImageInput').click()">📷 Screenshot</button>             
 			 <button type="button" class="btn-sm" style="background:#0284c7; color:#fff;" onclick="pasteTextFromClipboard()">📋 Επικόλληση SalonicApp</button>
@@ -2207,6 +2209,213 @@ setInterval(async function() {
     renderFamilyTab();
   }
 }, 12000);
+async function importMatchesExcel(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    const ws = wb.worksheets[0];
+
+    const now = new Date();
+    const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+
+    const getCellVal = (row, colIdx) => {
+      let v = row.getCell(colIdx).value;
+      if (v && typeof v === 'object') {
+        if (v.result !== undefined) v = v.result;
+        else if (v.text !== undefined) v = v.text;
+      }
+      return v;
+    };
+
+    const toIsoDate = (val) => {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return val.getUTCFullYear() + '-' + String(val.getUTCMonth() + 1).padStart(2, '0') + '-' + String(val.getUTCDate()).padStart(2, '0');
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+      if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+      return '';
+    };
+
+    // Χαρτογράφηση στηλών ωρών (AC=29 έως AJ=36)
+    const hourColMap = {};
+    const headerRow6 = ws.getRow(6);
+    for (let c = 25; c <= 40; c++) {
+      const hv = getCellVal(headerRow6, c);
+      if (!hv) continue;
+      let hStr = '';
+      if (hv instanceof Date) {
+        hStr = String(hv.getUTCHours()).padStart(2, '0') + ':' + String(hv.getUTCMinutes()).padStart(2, '0');
+      } else {
+        const hm = String(hv).match(/(\d{1,2}):(\d{2})/);
+        if (hm) hStr = hm[1].padStart(2, '0') + ':' + hm[2];
+      }
+      if (HOURS_LIST.includes(hStr)) hourColMap[c] = hStr;
+    }
+
+    // Χαρτογράφηση στηλών υπόλοιπων speakers (AS=45 έως BI=61)
+    const speakerCols = {
+      giannis: 45,
+      giorgos: 47,
+      michalis: 49,
+      tzacholi: 51,
+      nikola: 53,
+      adamidis: 55,
+      stamatis: 57,
+      gkaraklidis: 59,
+      magda: 61
+    };
+
+    // Διατήρηση υπαρχουσών σημειώσεων ανά ημερομηνία
+    const notesByDate = {};
+    (allLogsCache || []).forEach(l => {
+      if (l.match_date && l.notes && l.notes.trim()) {
+        notesByDate[l.match_date] = l.notes.trim();
+      }
+    });
+
+    const parsedLogs = [];
+    const parsedOthers = [];
+    const parsedExpenses = [];
+    const seenDates = new Set();
+    let stopReadingMatches = false;
+
+    ws.eachRow({ includeEmpty: false }, (row, rIdx) => {
+      if (rIdx < 8) return;
+
+      // 1. Έξοδα Σεζόν (Στήλες V=22, W=23, X=24)
+      const expIso = toIsoDate(getCellVal(row, 22));
+      const expDesc = String(getCellVal(row, 23) || '').trim();
+      const expAmt = Number(getCellVal(row, 24)) || 0;
+      if (expIso && expIso <= todayIso && expAmt > 0 && expDesc.toUpperCase() !== 'ΕΞΟΔΑ') {
+        parsedExpenses.push({
+          exp_date: expIso,
+          description: expDesc,
+          amount: expAmt
+        });
+      }
+
+      // 2. Αγώνες Δημήτρη & Υπόλοιπων Speakers (μέχρι την τρέχουσα ημερομηνία)
+      if (stopReadingMatches) return;
+
+      const dayName = String(getCellVal(row, 2) || '').trim().toUpperCase();
+      const matchIso = toIsoDate(getCellVal(row, 3));
+
+      if (!matchIso) return;
+      if (matchIso > todayIso) {
+        stopReadingMatches = true;
+        return;
+      }
+      // Αν επαναληφθεί ημερομηνία (template blocks στο τέλος του φύλλου), σταματάμε
+      if (seenDates.has(matchIso)) {
+        stopReadingMatches = true;
+        return;
+      }
+      seenDates.add(matchIso);
+
+      const liga = Number(getCellVal(row, 4)) || 0;
+      const master = Number(getCellVal(row, 5)) || 0;
+      const trophy = Number(getCellVal(row, 6)) || 0;
+      const fantasy = Number(getCellVal(row, 7)) || 0;
+      const legends = Number(getCellVal(row, 8)) || 0;
+      const extraEur = Number(getCellVal(row, 13)) || 0;
+      const totalEur = Number(getCellVal(row, 14)) || 0;
+      const f3 = Number(getCellVal(row, 18)) || 0;
+      const f4 = Number(getCellVal(row, 19)) || 0;
+      const f5 = Number(getCellVal(row, 20)) || 0;
+
+      const hoursArr = [];
+      Object.entries(hourColMap).forEach(([colStr, hLabel]) => {
+        const cnt = Number(getCellVal(row, Number(colStr))) || 0;
+        for (let k = 0; k < cnt; k++) hoursArr.push(hLabel);
+      });
+
+      const dayMatches = liga + master + trophy + fantasy + legends;
+      const existingNote = notesByDate[matchIso] || '';
+
+      if (dayMatches > 0 || extraEur > 0 || totalEur > 0 || existingNote) {
+        parsedLogs.push({
+          match_date: matchIso,
+          day_name: dayName || FAM_DAYS[new Date(matchIso + 'T12:00:00').getDay()],
+          liga,
+          master,
+          trophy,
+          fantasy,
+          legends,
+          field_3: f3,
+          field_4: f4,
+          field_5: f5,
+          hours: hoursArr,
+          extra_eur: extraEur,
+          total_eur: totalEur,
+          notes: existingNote
+        });
+      }
+
+      // Υπόλοιποι speakers (καταγράφονται στις Κυριακές / τέλος εβδομάδας)
+      const othRow = { week_end_date: matchIso };
+      let othTotal = 0;
+      Object.entries(speakerCols).forEach(([spKey, colIdx]) => {
+        const val = Number(getCellVal(row, colIdx)) || 0;
+        othRow[spKey] = val;
+        othTotal += val;
+      });
+      if (othTotal > 0) {
+        parsedOthers.push(othRow);
+      }
+    });
+
+    if (!parsedLogs.length && !parsedOthers.length && !parsedExpenses.length) {
+      alert('⚠️ Δεν βρέθηκαν έγκυρα δεδομένα έως σήμερα (' + formatGR(todayIso) + ') στο αρχείο.');
+      return;
+    }
+
+    const totalMatchesCount = parsedLogs.reduce((s, r) => s + r.liga + r.master + r.trophy + r.fantasy + r.legends, 0);
+    const totalOtherCount = parsedOthers.reduce((s, r) => s + SPEAKERS.reduce((a, sp) => a + (r[sp.key] || 0), 0), 0);
+    const totalExpSum = parsedExpenses.reduce((s, e) => s + e.amount, 0);
+
+    const ok = confirm(
+      '📊 Βρέθηκαν στο Excel (έως ' + formatGR(todayIso) + '):\n\n' +
+      '• Δικοί σου αγώνες: ' + totalMatchesCount + ' (' + parsedLogs.length + ' ημέρες)\n' +
+      '• Υπόλοιποι speakers: ' + totalOtherCount + ' αγώνες\n' +
+      '• Έξοδα σεζόν: ' + parsedExpenses.length + ' εγγραφές (' + totalExpSum + '€)\n\n' +
+      'Να ενημερωθεί η βάση και όλα τα διαγράμματα;'
+    );
+    if (!ok) return;
+
+    // Καθαρισμός και μαζική ενημέρωση Supabase ώστε να μην υπάρχουν διπλότυπα
+    await db.from('dimitris_logs').delete().neq('id', 0);
+    if (parsedLogs.length) {
+      const { error: e1 } = await db.from('dimitris_logs').insert(parsedLogs);
+      if (e1) throw e1;
+    }
+
+    await db.from('other_speakers').delete().neq('id', 0);
+    if (parsedOthers.length) {
+      const { error: e2 } = await db.from('other_speakers').insert(parsedOthers);
+      if (e2) throw e2;
+    }
+
+    await db.from('expenses').delete().neq('id', 0);
+    if (parsedExpenses.length) {
+      const { error: e3 } = await db.from('expenses').insert(parsedExpenses);
+      if (e3) throw e3;
+    }
+
+    await loadAllData();
+    alert('✅ Ο συγχρονισμός ολοκληρώθηκε! Ενημερώθηκαν Διαγράμματα, Ημερολόγιο, Υπόλοιποι & Ταμείο.');
+  } catch (err) {
+    alert('❌ Σφάλμα κατά την εισαγωγή Excel: ' + (err && err.message ? err.message : err));
+  } finally {
+    input.value = '';
+  }
+}
+
   </script>
 </body>
 </html>
