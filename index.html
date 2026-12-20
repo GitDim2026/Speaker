@@ -2404,8 +2404,8 @@ async function syncFromGoogleDrive() {
     const idMatch = fetchUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
     if (idMatch) {
       var sl3 = String.fromCharCode(47);
-      fetchUrl = 'https:' + sl3 + sl3 + 'docs.' + 'google.com' + sl3 + 'spreadsheets' + sl3 + 'd' + sl3 + idMatch[1] + sl3 + 'export?format=xlsx';
-      fetchUrl = 'https:' + sl3 + sl3 + 'corsproxy.io' + sl3 + '?' + encodeURIComponent(fetchUrl);
+      var rawDrive = 'https:' + sl3 + sl3 + 'drive.' + 'google.com' + sl3 + 'uc?export=download&id=' + idMatch[1];
+      fetchUrl = 'https:' + sl3 + sl3 + 'corsproxy.io' + sl3 + '?' + encodeURIComponent(rawDrive);
     }
     }
     const resp = await fetch(fetchUrl);
