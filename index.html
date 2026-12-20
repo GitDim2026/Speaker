@@ -681,10 +681,12 @@
           const ds = `${y}-${String(mIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const dl = allLogsCache.filter(l => l.match_date === ds);
           const tot = dl.reduce((s, r) => s + r.liga + r.master + r.trophy + r.fantasy + r.legends, 0);
-          const hn = dl.some(r => r.notes?.trim());
+          const rawNotes = dl.map(r => r.notes || '').join(' ');
+          const tagMatch = rawNotes.match(/\[TOTAL_DAY:(\d+)\]/);
+          const hn = rawNotes.replace(/\[TOTAL_DAY:\d+\]\s*/g, '').trim().length > 0;
           const histTot = {'2026-09-17':1,'2026-09-18':4,'2026-09-19':4,'2026-09-20':6,'2026-09-24':2,'2026-09-25':5,'2026-09-26':4,'2026-09-27':6,'2026-10-01':0,'2026-10-02':7,'2026-10-03':5,'2026-10-04':6,'2026-10-08':3,'2026-10-09':8,'2026-10-10':5,'2026-10-11':8,'2026-10-14':1,'2026-10-15':6,'2026-10-16':7,'2026-10-17':3,'2026-10-18':1,'2026-10-22':3,'2026-10-23':10,'2026-10-24':3,'2026-10-25':4,'2026-10-29':3,'2026-10-30':4,'2026-10-31':7,'2026-11-01':8,'2026-11-05':3,'2026-11-06':9,'2026-11-07':7,'2026-11-08':4,'2026-11-12':2,'2026-11-13':4,'2026-11-14':5,'2026-11-15':7,'2026-11-19':2,'2026-11-20':3,'2026-11-21':0,'2026-11-22':8,'2026-11-25':1,'2026-11-26':2,'2026-11-27':5,'2026-11-28':3,'2026-11-29':0,'2026-12-02':1,'2026-12-03':3,'2026-12-04':4,'2026-12-05':2,'2026-12-06':6,'2026-12-09':1,'2026-12-10':2,'2026-12-11':6,'2026-12-12':4,'2026-12-13':5,'2026-12-18':7};
           const othDay = allOthersCache.filter(o => o.week_end_date === ds).reduce((a, row) => a + SPEAKERS.reduce((sA, sp) => sA + (row[sp.key] || 0), 0), 0);
-          const dayAll = histTot[ds] !== undefined ? histTot[ds] : (tot + othDay);
+          const dayAll = tagMatch ? Number(tagMatch[1]) : (histTot[ds] !== undefined ? histTot[ds] : (tot + othDay));
           const lbl = dayAll > tot ? `${tot} από ${dayAll}` : `${tot} αγ.`;
           const cell = document.createElement('div');
           cell.className = 'cal-day' + (tot > 0 ? ' has-match' : (hn ? ' has-note' : ''));
@@ -2321,8 +2323,12 @@ async function processMatchesWorkbook(wb) {
       for (let k = 0; k < cnt; k++) hoursArr.push(hLabel);
     });
 
-       const dayMatches = liga + master + trophy + fantasy + legends;
-    const cleanNote = (notesByDate[matchIso] || '').replace(/\[TOTAL_DAY:\d+\]\s*/g, '').trim();
+    const dayMatches = liga + master + trophy + fantasy + legends;
+    const bpTotalDay = Number(getCellVal(row, 68)) || 0;
+    let cleanNote = (notesByDate[matchIso] || '').replace(/\[TOTAL_DAY:\d+\]\s*/g, '').trim();
+    if (bpTotalDay > 0) {
+      cleanNote = `[TOTAL_DAY:${bpTotalDay}]` + (cleanNote ? ' ' + cleanNote : '');
+    }
 
     if (dayMatches > 0 || extraEur > 0 || totalEur > 0 || cleanNote) {
       parsedLogs.push({
