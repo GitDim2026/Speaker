@@ -2324,7 +2324,8 @@ async function processMatchesWorkbook(wb) {
     });
 
     const dayMatches = liga + master + trophy + fantasy + legends;
-    const bpTotalDay = Number(getCellVal(row, 68)) || 0;
+    const bpCols = [48, 50, 52, 54, 56, 58, 60, 62, 64, 66];
+    const bpTotalDay = bpCols.reduce((sum, cIdx) => sum + (Number(getCellVal(row, cIdx)) || 0), 0);
     let cleanNote = (notesByDate[matchIso] || '').replace(/\[TOTAL_DAY:\d+\]\s*/g, '').trim();
     if (bpTotalDay > 0) {
       cleanNote = `[TOTAL_DAY:${bpTotalDay}]` + (cleanNote ? ' ' + cleanNote : '');
