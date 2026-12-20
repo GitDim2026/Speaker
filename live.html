@@ -1408,7 +1408,7 @@
       { name: 'Τένια', icon: '👩', color: '#f472b6', hex: '#ec4899' },
       { name: 'Δημήτρης', icon: '👨', color: '#facc15', hex: '#eab308' }
     ];
-    const BASE_FAMILY_WEEKLY = [
+    let BASE_FAMILY_WEEKLY = [
       { id: 'ex-v1', person: 'Βικτώρια', day: 'ΤΡΙΤΗ', time: '15:15', title: 'ΕΚΘΕΣΗ' },
       { id: 'ex-v2', person: 'Βικτώρια', day: 'ΤΡΙΤΗ', time: '19:30', title: 'ΒΙΟΛΟΓΙΑ' },
       { id: 'ex-v3', person: 'Βικτώρια', day: 'ΤΕΤΑΡΤΗ', time: '16:00', title: 'ΦΥΣΙΚΗ' },
@@ -1497,13 +1497,26 @@ const DEFAULT_SCHOOL_SCHEDULES = {
 };
 
 let SCHOOL_SCHEDULES = JSON.parse(localStorage.getItem('salonicup_school_schedules') || 'null') || DEFAULT_SCHOOL_SCHEDULES;
+let lastFamWrite = 0;
+
+function toISO(d) {
+  if (!d) return '';
+  const s = String(d).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  return s;
+}
+
 async function syncFamilyCloud(saveMode) {
   try {
     if (saveMode) {
+      lastFamWrite = Date.now();
       const payload = { weekly: BASE_FAMILY_WEEKLY, custom: customFamilyEvents, school: SCHOOL_SCHEDULES };
       const { error } = await db.from('app_state').upsert({ id: 'family_schedule', data: payload, updated_at: new Date().toISOString() });
       if (error) console.error('Cloud save error:', error);
     } else {
+      if (Date.now() - lastFamWrite < 8000) return;
       const { data, error } = await db.from('app_state').select('data').eq('id', 'family_schedule').maybeSingle();
       if (!error && data && data.data) {
         const d = data.data;
@@ -1522,6 +1535,7 @@ async function syncFamilyCloud(saveMode) {
             localStorage.setItem('salonicup_school_schedules', JSON.stringify(SCHOOL_SCHEDULES));
           }
         }
+        customFamilyEvents = customFamilyEvents.map(ev => ev.type === 'date' ? Object.assign({}, ev, { date: toISO(ev.date) }) : ev);
         localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
       }
     }
@@ -1529,39 +1543,37 @@ async function syncFamilyCloud(saveMode) {
     console.error('Sync exception:', e);
   }
 }
-    async function initFamilyTab() {
-      const mb = document.getElementById('myMatchesBox');
-      if (mb && !mb.children.length && typeof loadWhatsNext === 'function') {
-        await loadWhatsNext(false);
-      }
-      renderFamilyTab();
-      await syncFamilyCloud(false);
-      renderFamilyTab();
-    }
+
+async function initFamilyTab() {
+  const mb = document.getElementById('myMatchesBox');
+  if (mb && !mb.children.length && typeof loadWhatsNext === 'function') {
+    await loadWhatsNext(false);
+  }
+  renderFamilyTab();
+  await syncFamilyCloud(false);
+  renderFamilyTab();
+}
+
 let isFamBusy = false;
 
 async function saveFamilyEvent() {
   const person = (document.getElementById('famPerson').value || '').trim();
   const type = document.getElementById('famType').value;
-  let rawDate = (document.getElementById('famDate').value || '').trim();
+  const rawDate = (document.getElementById('famDate').value || '').trim();
   const dayVal = document.getElementById('famDay').value;
-  let timeVal = (document.getElementById('famTime').value || '00:00').trim();
+  const timeVal = (document.getElementById('famTime').value || '00:00').trim();
   const titleVal = (document.getElementById('famTitle').value || '').trim();
 
   if (!titleVal) { alert('Γράψε έναν τίτλο (π.χ. Οδοντίατρος)'); return; }
 
-  let dateVal = rawDate;
-  const dm = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (dm) {
-    dateVal = dm[3] + '-' + dm[2].padStart(2, '0') + '-' + dm[1].padStart(2, '0');
-  }
-
+  const dateVal = toISO(rawDate);
   if (type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
     alert('Γράψε σωστή ημερομηνία (π.χ. 29/12/2026)');
     return;
   }
 
   isFamBusy = true;
+  lastFamWrite = Date.now();
   try {
     customFamilyEvents.push({
       id: 'cust-' + Date.now(),
@@ -1581,8 +1593,10 @@ async function saveFamilyEvent() {
     isFamBusy = false;
   }
 }
+
 async function deleteFamilyEvent(id) {
   isFamBusy = true;
+  lastFamWrite = Date.now();
   try {
     customFamilyEvents = customFamilyEvents.filter(x => String(x.id) !== String(id));
     localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
@@ -1593,65 +1607,66 @@ async function deleteFamilyEvent(id) {
   }
 }
 
-    function getMemberStyle(name) {
-      return FAM_MEMBERS.find(m => m.name === name) || { name: name, icon: '👤', color: '#94a3b8', hex: '#64748b' };
-    }
+function getMemberStyle(name) {
+  return FAM_MEMBERS.find(m => m.name === name) || { name: name, icon: '👤', color: '#94a3b8', hex: '#64748b' };
+}
 
-    function getDimitrisCheckedMatches() {
-      const out = [];
-      try {
-        const box = document.getElementById('myMatchesBox');
-        if (box) {
-          let curIso = '';
-          Array.from(box.children).forEach((el, idx) => {
-            const txt = (el.innerText || '').replace(/\s+/g, ' ').trim();
-            const dMatch = txt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-            if (dMatch && !txt.match(/\d{2}:\d{2}/)) {
-              curIso = dMatch[3] + '-' + dMatch[2] + '-' + dMatch[1];
-              return;
-            }
-            const tMatch = txt.match(/(\d{2}:\d{2})/);
-            if (tMatch) {
-              const iso = dMatch ? (dMatch[3] + '-' + dMatch[2] + '-' + dMatch[1]) : curIso;
-              if (iso) {
-                const clean = txt
-                  .replace(dMatch ? dMatch[0] : '', '')
-                  .replace(tMatch[0], '')
-                  .replace(/^[•\-\s]+/, '')
-                  .trim();
-                out.push({
-                  id: 'sal-dom-' + idx,
-                  person: 'Δημήτρης',
-                  type: 'date',
-                  date: iso,
-                  day: '',
-                  time: tMatch[1],
-                  title: '⚽ ' + clean,
-                  isMatch: true
-                });
-              }
-            }
-          });
+function getDimitrisCheckedMatches() {
+  const out = [];
+  try {
+    const box = document.getElementById('myMatchesBox');
+    if (box) {
+      let curIso = '';
+      Array.from(box.children).forEach((el, idx) => {
+        const txt = (el.innerText || '').replace(/\s+/g, ' ').trim();
+        const dMatch = txt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (dMatch && !txt.match(/\d{2}:\d{2}/)) {
+          curIso = dMatch[3] + '-' + dMatch[2] + '-' + dMatch[1];
+          return;
         }
-      } catch (e) {}
-      return out;
+        const tMatch = txt.match(/(\d{2}:\d{2})/);
+        if (tMatch) {
+          const iso = dMatch ? (dMatch[3] + '-' + dMatch[2] + '-' + dMatch[1]) : curIso;
+          if (iso) {
+            const clean = txt
+              .replace(dMatch ? dMatch[0] : '', '')
+              .replace(tMatch[0], '')
+              .replace(/^[•\-\s]+/, '')
+              .trim();
+            out.push({
+              id: 'sal-dom-' + idx,
+              person: 'Δημήτρης',
+              type: 'date',
+              date: iso,
+              day: '',
+              time: tMatch[1],
+              title: '⚽ ' + clean,
+              isMatch: true
+            });
+          }
+        }
+      });
     }
-    function renderFamilyTab() {
-      const now = new Date();
-      const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-      const todayDayName = FAM_DAYS[now.getDay()];
-      const nowHHMM = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  } catch (e) {}
+  return out;
+}
 
-      const tom = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-      const tomIso = tom.getFullYear() + '-' + String(tom.getMonth() + 1).padStart(2, '0') + '-' + String(tom.getDate()).padStart(2, '0');
-      const tomDayName = FAM_DAYS[tom.getDay()];
+function renderFamilyTab() {
+  const now = new Date();
+  const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const todayDayName = FAM_DAYS[now.getDay()];
+  const nowHHMM = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 
-      const tTitle = document.getElementById('famTodayTitle');
-      const mTitle = document.getElementById('famTomorrowTitle');
-      if (tTitle) tTitle.textContent = '📅 Σήμερα — ' + todayDayName + ' (' + now.toLocaleDateString('el-GR') + ')';
-      if (mTitle) mTitle.textContent = '📆 Αύριο — ' + tomDayName + ' (' + tom.toLocaleDateString('el-GR') + ')';
+  const tom = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const tomIso = tom.getFullYear() + '-' + String(tom.getMonth() + 1).padStart(2, '0') + '-' + String(tom.getDate()).padStart(2, '0');
+  const tomDayName = FAM_DAYS[tom.getDay()];
 
-  // Αυτόματη διαγραφή συμβάντων των οποίων πέρασε η ημερομηνία (e.date < todayIso)
+  const tTitle = document.getElementById('famTodayTitle');
+  const mTitle = document.getElementById('famTomorrowTitle');
+  if (tTitle) tTitle.textContent = '📅 Σήμερα — ' + todayDayName + ' (' + now.toLocaleDateString('el-GR') + ')';
+  if (mTitle) mTitle.textContent = '📆 Αύριο — ' + tomDayName + ' (' + tom.toLocaleDateString('el-GR') + ')';
+
+  customFamilyEvents = customFamilyEvents.map(ev => ev.type === 'date' ? Object.assign({}, ev, { date: toISO(ev.date) }) : ev);
   const beforeLen = customFamilyEvents.length;
   customFamilyEvents = customFamilyEvents.filter(e => e.type !== 'date' || !e.date || e.date >= todayIso);
   if (customFamilyEvents.length !== beforeLen) {
@@ -1708,10 +1723,11 @@ async function deleteFamilyEvent(id) {
       '</div>';
     }).join('') : '<p class="sub">Κανένα πρόγραμμα για αύριο.</p>';
   }
-    const upBox = document.getElementById('famUpcomingBox');
+
+  const upBox = document.getElementById('famUpcomingBox');
   if (upBox) {
     const upcomingEvents = customFamilyEvents
-      .filter(e => e.type === 'date' && e.date >= todayISO)
+      .filter(e => e.type === 'date' && e.date >= todayIso)
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     upBox.innerHTML = upcomingEvents.length ? upcomingEvents.map(ev => {
       const st = getMemberStyle(ev.person);
@@ -1808,7 +1824,6 @@ async function deleteFamilyEvent(id) {
   }
 }
 
-// Δυναμικό αυτόματο sync κάθε 12 δευτερόλεπτα ώστε Excel & νέα συμβάντα να ενημερώνονται ζωντανά
 setInterval(async function() {
   if (isFamBusy) return;
   if (typeof syncFamilyCloud === 'function') {
