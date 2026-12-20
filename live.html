@@ -73,11 +73,7 @@
     .cal-day.has-note { border-color: #f59e0b; }
     .cal-pill { background: #10b981; color: #020617; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 99px; }
     .ocr-item { display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 8px; border-radius: 8px; border: 1px solid #334155; margin-top: 6px; font-size: 12px; cursor: pointer; }
-  <link rel="manifest" href="/manifest-live.json?v=2">
-  <link rel="icon" type="image/png" href="/logo-live.png?v=2">
-  <link rel="apple-touch-icon" href="/logo-live.png?v=2">
-
-    #loginScreen, button[onclick="handleLogout()"], #refsBtnWrap,
+     #loginScreen, button[onclick="handleLogout()"], #refsBtnWrap,
     button[onclick*="ref"], button[onclick*="Ref"],
     #tab-cal, #tab-stats, #tab-add, #tab-team, #tab-finance,
     #view-cal, #view-stats, #view-add, #view-team, #view-finance {
@@ -87,6 +83,12 @@
     #whatsNextWrapper input[type="checkbox"] { display: none !important; }
     main { padding-top: 42px !important; margin-top: 12px !important; }
   </style>
+  <link rel="manifest" href="/manifest-live.json?v=5">
+  <link rel="icon" type="image/png" sizes="512x512" href="/icon-live.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon-live.png">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="KariotelloMpompolakiaApp">
 </head>
 <body>
   <div id="splashScreen" onclick="closeSplash()" style="position:fixed; inset:0; background:#000000; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:99999; transition:opacity 0.4s ease; cursor:pointer;">
