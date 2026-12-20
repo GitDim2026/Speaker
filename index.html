@@ -2321,20 +2321,23 @@ async function processMatchesWorkbook(wb) {
       for (let k = 0; k < cnt; k++) hoursArr.push(hLabel);
     });
 
-    const dayMatches = liga + master + trophy + fantasy + legends;
-    const existingNote = notesByDate[matchIso] || '';
+       const dayMatches = liga + master + trophy + fantasy + legends;
+    const venueTotalDay = Number(getCellVal(row, 17)) || 0;
+    let cleanNote = (notesByDate[matchIso] || '').replace(/\[TOTAL_DAY:\d+\]\s*/g, '').trim();
+    if (venueTotalDay > 0) {
+      cleanNote = `[TOTAL_DAY:${venueTotalDay}]` + (cleanNote ? ' ' + cleanNote : '');
+    }
 
-    if (dayMatches > 0 || extraEur > 0 || totalEur > 0 || existingNote) {
+    if (dayMatches > 0 || extraEur > 0 || totalEur > 0 || cleanNote) {
       parsedLogs.push({
         match_date: matchIso,
         day_name: dayName || FAM_DAYS[new Date(matchIso + 'T12:00:00').getDay()],
         liga, master, trophy, fantasy, legends,
         field_3: f3, field_4: f4, field_5: f5,
         hours: hoursArr, extra_eur: extraEur, total_eur: totalEur,
-        notes: existingNote
+        notes: cleanNote
       });
     }
-
     const othRow = { week_end_date: matchIso };
     let othTotal = 0;
     Object.entries(speakerCols).forEach(([spKey, colIdx]) => {
