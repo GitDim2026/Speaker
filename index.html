@@ -2398,6 +2398,7 @@ async function syncFromGoogleDrive() {
   var idPart = 'AKfycbzaBtMS9iqvOOZqxldPypJvBwoTVgi_C4VuR7ig6ABrx2bvOv3mNinh_V91ZjTdqTNP';
   var hostPart = 'script.' + 'google.com' + sl3 + 'macros' + sl3 + 's' + sl3;
   var scriptUrl = 'https:' + sl3 + sl3 + hostPart + idPart + sl3 + 'exec';
+    try {
     const resp = await fetch(scriptUrl, { method: 'GET', redirect: 'follow' });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const b64 = (await resp.text()).trim();
