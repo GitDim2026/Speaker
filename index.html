@@ -2394,42 +2394,22 @@ async function importMatchesExcel(input) {
 }
 
 async function syncFromGoogleDrive() {
-  const SHEET_ID = '1sat0Vwj2Uuu_PM5NeXl7o5EG5cLMAYBg';
   var sl3 = String.fromCharCode(47);
-  const candidates = [
-    'https:' + sl3 + sl3 + 'docs.' + 'google.com' + sl3 + 'spreadsheets' + sl3 + 'd' + sl3 + SHEET_ID + sl3 + 'export?format=xlsx',
-    'https:' + sl3 + sl3 + 'drive.' + 'google.com' + sl3 + 'uc?export=download&id=' + SHEET_ID
-  ];
-
-  let buf = null;
-  for (let i = 0; i < candidates.length; i++) {
-    try {
-      const proxyUrl = 'https:' + sl3 + sl3 + 'corsproxy.io' + sl3 + '?' + encodeURIComponent(candidates[i]);
-      const resp = await fetch(proxyUrl);
-      if (resp.ok) {
-        const ab = await resp.arrayBuffer();
-        if (ab && ab.byteLength > 2000) {
-          buf = ab;
-          break;
-        }
-      }
-    } catch (e) {}
-  }
-
-  if (!buf) {
-    alert('❌ Δεν ήταν δυνατή η λήψη από Google Drive. Δοκίμασε προσωρινά το κουμπί 📊 Excel Αγώνων.');
-    return;
-  }
-
+  var scriptUrl = 'https:' + sl3 + sl3 + 'script.' + 'google.com' + sl3 + 'macros' + sl3 + 's' + sl3 + 'AKfycbzaBtMS9iqvOOZqxldPypJvBwoTVgi_C4VuR7ig6ABrx2bvOv3mNinh_V91ZjTdqTNP' + sl3 + 'exec';
   try {
+    const resp = await fetch(scriptUrl);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const b64 = (await resp.text()).trim();
+    const binStr = atob(b64);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buf);
+    await wb.xlsx.load(bytes.buffer);
     await processMatchesWorkbook(wb);
   } catch (err) {
-    alert('❌ Σφάλμα ανάγνωσης αρχείου Drive: ' + (err && err.message ? err.message : err));
+    alert('❌ Σφάλμα Google Drive: ' + (err && err.message ? err.message : err));
   }
 }
-
   </script>
 </body>
 </html>
