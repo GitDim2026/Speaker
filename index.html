@@ -2296,9 +2296,11 @@ async function processMatchesWorkbook(wb) {
       const expAmt = Number(getCellVal(row, 25)) || 0;
       const rawNote = row.getCell(25).note || row.getCell(24).note || '';
       const expNote = typeof rawNote === 'string' ? rawNote.trim() : (rawNote && rawNote.texts ? rawNote.texts.map(t => t.text).join('').trim() : '');
-      if (expIso && expAmt > 0) {
-        parsedExpenses.push({ exp_date: expIso, description: expDesc, amount: expAmt, notes: expNote });
+            if (expIso && expAmt > 0) {
+        const fullDesc = expNote ? `${expDesc} (${expNote})` : expDesc;
+        parsedExpenses.push({ exp_date: expIso, description: fullDesc, amount: expAmt });
       }
+
     }
     // 2. Αγώνες Δημήτρη & Υπόλοιπων Speakers (μόνο έως σήμερα)
     if (stopReadingMatches) return;
