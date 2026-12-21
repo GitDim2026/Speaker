@@ -2297,7 +2297,8 @@ async function processMatchesWorkbook(wb) {
       const cMap = window._driveExpenseComments || {};
       const matchedComment = cMap[expDesc] || cMap[String(expAmt)] || cMap[expAmt + ' €'] || cMap[expAmt + '€'] || '';
       const rawNote = matchedComment || row.getCell(25).note || row.getCell(24).note || '';
-            if (expIso && expAmt > 0) {
+      const expNote = typeof rawNote === 'string' ? rawNote.trim() : (rawNote && rawNote.texts ? rawNote.texts.map(t => t.text).join('').trim() : '');
+      if (expIso && expAmt > 0) {
         const fullDesc = expNote ? `${expDesc} (${expNote})` : expDesc;
         parsedExpenses.push({ exp_date: expIso, description: fullDesc, amount: expAmt });
       }
