@@ -2294,7 +2294,9 @@ async function processMatchesWorkbook(wb) {
       const expIso = toIsoDate(getCellVal(row, 23));
       const expDesc = String(getCellVal(row, 24) || '').trim();
       const expAmt = Number(getCellVal(row, 25)) || 0;
-const rawNote = (window._driveExpenseNotes && window._driveExpenseNotes[rIdx]) || row.getCell(25).note || row.getCell(24).note || '';      const expNote = typeof rawNote === 'string' ? rawNote.trim() : (rawNote && rawNote.texts ? rawNote.texts.map(t => t.text).join('').trim() : '');
+      const cMap = window._driveExpenseComments || {};
+      const matchedComment = cMap[expDesc] || cMap[String(expAmt)] || cMap[expAmt + ' €'] || cMap[expAmt + '€'] || '';
+      const rawNote = matchedComment || row.getCell(25).note || row.getCell(24).note || '';
             if (expIso && expAmt > 0) {
         const fullDesc = expNote ? `${expDesc} (${expNote})` : expDesc;
         parsedExpenses.push({ exp_date: expIso, description: fullDesc, amount: expAmt });
@@ -2437,7 +2439,7 @@ async function syncFromGoogleDrive() {
       document.body.appendChild(s);
     });
 
-window._driveExpenseNotes = (b64 && typeof b64 === 'object' && b64.notes) ? b64.notes : {};
+window._driveExpenseComments = (b64 && typeof b64 === 'object' && b64.comments) ? b64.comments : {};
 const rawB64 = (b64 && typeof b64 === 'object') ? b64.b64 : b64;
 const binStr = atob(String(rawB64).trim());
     const bytes = new Uint8Array(binStr.length);
