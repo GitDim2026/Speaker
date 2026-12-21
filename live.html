@@ -1031,7 +1031,7 @@
         const now = new Date();
         const todayIso = getAthensDateAndTime(now.toISOString()).date;
         const dow = now.getDay();
-        const diffToWed = (dow === 1 && now.getHours() < 12) ? -5 : (dow === 0 ? -4 : (dow === 1 ? 2 : (3 - dow)));
+      const diffToWed = (dow === 1) ? -5 : (dow === 0 ? -4 : (3 - dow));
         const wedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToWed);
         const sunDate = new Date(wedDate.getFullYear(), wedDate.getMonth(), wedDate.getDate() + 4);
         const startIso = wedDate.getFullYear() + '-' + String(wedDate.getMonth() + 1).padStart(2, '0') + '-' + String(wedDate.getDate()).padStart(2, '0');
