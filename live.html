@@ -14,7 +14,9 @@
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; padding-bottom: 65px; }
+    html, body { max-width: 100%; overflow-x: hidden; background: #0f172a; color: #f8fafc; padding-bottom: 65px; }
+    main, header, nav, .card { max-width: 100%; box-sizing: border-box; }
+    #nextStandingsBox, #famMembersGrid, #famSchoolSection { max-width: 100%; overflow-x: auto; }
     .hidden { display: none !important; }
     .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
