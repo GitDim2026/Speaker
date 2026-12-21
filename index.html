@@ -2294,7 +2294,7 @@ async function processMatchesWorkbook(wb) {
       const expIso = toIsoDate(getCellVal(row, 23));
       const expDesc = String(getCellVal(row, 24) || '').trim();
       const expAmt = Number(getCellVal(row, 25)) || 0;
-      if (expIso && expIso <= todayIso && expAmt > 0) {
+      if (expIso && expAmt > 0) {
         parsedExpenses.push({ exp_date: expIso, description: expDesc, amount: expAmt });
       }
     }
