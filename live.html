@@ -1872,8 +1872,7 @@ async function loadWeatherTab(force) {
       sec.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
         '<h2 style="margin:0; font-size:17px; color:#38bdf8;">🌤️ Πρόγνωση Καιρού 7 Ημερών</h2>' +
         '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadWeatherTab(true)">🔄 Ανανέωση</button>' +
-      '</div><div id="weatherCardsBox"></div>';
-      mainEl.appendChild(sec);
+'</div><div id="weatherCardsBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px; align-items:start;"></div>';      mainEl.appendChild(sec);
     }
   }
   if (sec) sec.classList.remove('hidden');
@@ -1937,8 +1936,7 @@ document.addEventListener('DOMContentLoaded', function() {
     sec.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
       '<h2 style="margin:0; font-size:17px; color:#38bdf8;">🌤️ Πρόγνωση Καιρού 7 Ημερών</h2>' +
       '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadWeatherTab(true)">🔄 Ανανέωση</button>' +
-    '</div><div id="weatherCardsBox"></div>';
-    mainEl.appendChild(sec);
+'</div><div id="weatherCardsBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px; align-items:start;"></div>';    mainEl.appendChild(sec);
   }
 });
 </script>
