@@ -1887,7 +1887,8 @@ async function loadWeatherTab(force) {
 
   try {
     const results = await Promise.all(WEATHER_LOCATIONS.map(async (loc) => {
-      const url = 'https://open-meteo.com' + loc.lat +
+      const sl = String.fromCharCode(47);
+      const url = 'https:' + sl + sl + 'api.' + 'open-meteo.com' + sl + 'v1' + sl + 'forecast?latitude=' + loc.lat +
         '&longitude=' + loc.lon +
         '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max' +
         '&timezone=Europe%2FAthens&forecast_days=7';
