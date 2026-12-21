@@ -146,7 +146,8 @@
       <button id="tab-family" class="active" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('family'); initFamilyTab();">👨‍👩‍👧‍👦 Πρόγραμμα</button>
       <button id="tab-next" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('next')">🔥 What's Next!!!</button>
       <button id="tab-sports" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('sports'); startLastNewsLive();">Last News!!</button>
-    </nav>
+        <button id="tab-weather" style="flex:0 0 auto; width:auto; padding:10px 14px; font-size:14px; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('weather'); loadWeatherTab();">🌤️ Καιρός</button>
+</nav>
    <main>
       <section id="view-next">
         <style>
@@ -1835,6 +1836,110 @@ setInterval(async function() {
     renderFamilyTab();
   }
 }, 12000);
-  </script>
+
+const WEATHER_LOCATIONS = [
+  { name: 'Θέρμη Θεσσαλονίκης', icon: '🏙️', lat: 40.548, lon: 23.019, color: '#38bdf8', hex: '#0284c7' },
+  { name: 'Χορτιάτης — Κορυφή Κισσός (1.201μ.)', icon: '⛰️', lat: 40.594, lon: 23.128, color: '#a78bfa', hex: '#7c3aed' },
+  { name: 'Λουτρά Τραϊανούπολης', icon: '♨️', lat: 40.862, lon: 26.028, color: '#34d399', hex: '#059669' },
+  { name: 'Μυτιλήνη', icon: '🏝️', lat: 39.108, lon: 26.555, color: '#fbbf24', hex: '#d97706' },
+  { name: 'Ξάνθη', icon: '🏘️', lat: 41.135, lon: 24.888, color: '#f87171', hex: '#dc2626' }
+];
+
+function wmoToGreek(code) {
+  if (code === 0) return { ic: '☀️', txt: 'Αίθριος' };
+  if (code === 1 || code === 2) return { ic: '⛅', txt: 'Λίγες νεφώσεις' };
+  if (code === 3) return { ic: '☁️', txt: 'Συννεφιά' };
+  if (code === 45 || code === 48) return { ic: '🌫️', txt: 'Ομίχλη' };
+  if (code >= 51 && code <= 57) return { ic: '🌦️', txt: 'Ψιχάλα' };
+  if (code >= 61 && code <= 67) return { ic: '🌧️', txt: 'Βροχή' };
+  if (code >= 71 && code <= 77) return { ic: '❄️', txt: 'Χιόνι' };
+  if (code >= 80 && code <= 82) return { ic: '🌦️', txt: 'Μπόρες' };
+  if (code >= 85 && code <= 86) return { ic: '🌨️', txt: 'Χιονοπτώσεις' };
+  if (code >= 95) return { ic: '⛈️', txt: 'Καταιγίδα' };
+  return { ic: '🌤️', txt: 'Μεταβλητός' };
+}
+
+let weatherLoadedAt = 0;
+
+async function loadWeatherTab(force) {
+  let sec = document.getElementById('view-weather');
+  if (!sec) {
+    const mainEl = document.querySelector('main');
+    if (mainEl) {
+      sec = document.createElement('section');
+      sec.id = 'view-weather';
+      sec.className = 'hidden';
+      sec.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+        '<h2 style="margin:0; font-size:17px; color:#38bdf8;">🌤️ Πρόγνωση Καιρού 7 Ημερών</h2>' +
+        '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadWeatherTab(true)">🔄 Ανανέωση</button>' +
+      '</div><div id="weatherCardsBox"></div>';
+      mainEl.appendChild(sec);
+    }
+  }
+  if (sec) sec.classList.remove('hidden');
+
+  const box = document.getElementById('weatherCardsBox');
+  if (!box) return;
+  if (!force && weatherLoadedAt && (Date.now() - weatherLoadedAt < 1800000) && box.children.length) return;
+
+  box.innerHTML = '<p class="sub">⏳ Φόρτωση πρόγνωσης 7 ημερών για τις 5 περιοχές...</p>';
+  const dayNames = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
+
+  try {
+    const results = await Promise.all(WEATHER_LOCATIONS.map(async (loc) => {
+      const url = 'https://open-meteo.com' + loc.lat +
+        '&longitude=' + loc.lon +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max' +
+        '&timezone=Europe%2FAthens&forecast_days=7';
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      return { loc, daily: data.daily };
+    }));
+
+    weatherLoadedAt = Date.now();
+    box.innerHTML = results.map(({ loc, daily }) => {
+      const daysHtml = daily.time.map((iso, i) => {
+        const dObj = new Date(iso + 'T12:00:00');
+        const dLabel = i === 0 ? 'Σήμερα' : (i === 1 ? 'Αύριο' : dayNames[dObj.getDay()]);
+        const dateShort = iso.split('-').reverse().slice(0, 2).join('/');
+        const w = wmoToGreek(daily.weather_code[i]);
+        const tMin = Math.round(daily.temperature_2m_min[i]);
+        const tMax = Math.round(daily.temperature_2m_max[i]);
+        const rain = daily.precipitation_probability_max[i] ?? 0;
+        const wind = Math.round(daily.wind_speed_10m_max[i] ?? 0);
+
+        return '<div class="row-item" style="border-left:3px solid ' + loc.hex + '; display:grid; grid-template-columns: 95px 30px 1fr auto; align-items:center; gap:6px; padding:7px 9px;">' +
+          '<div><div style="font-weight:800; font-size:12px; color:#f8fafc;">' + dLabel + '</div><div style="font-size:11px; color:#94a3b8;">' + dateShort + '</div></div>' +
+          '<div style="font-size:20px; text-align:center;">' + w.ic + '</div>' +
+          '<div><div style="font-size:12px; font-weight:600; color:#e2e8f0;">' + w.txt + '</div><div style="font-size:11px; color:#94a3b8;">💧 ' + rain + '% • 💨 ' + wind + ' km/h</div></div>' +
+          '<div style="text-align:right; font-weight:800; font-size:13px;"><span style="color:#38bdf8;">' + tMin + '°</span> / <span style="color:#fbbf24;">' + tMax + '°</span></div>' +
+        '</div>';
+      }).join('');
+
+      return '<div class="card" style="border-color:' + loc.hex + '; margin-bottom:14px;">' +
+        '<h3 style="color:' + loc.color + '; margin:0 0 10px 0; font-size:16px;">' + loc.icon + ' ' + loc.name + '</h3>' +
+        daysHtml +
+      '</div>';
+    }).join('');
+  } catch (err) {
+    box.innerHTML = '<p class="sub" style="color:#f87171;">❌ Αδυναμία φόρτωσης καιρού: ' + (err.message || err) + '</p>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const mainEl = document.querySelector('main');
+  if (mainEl && !document.getElementById('view-weather')) {
+    const sec = document.createElement('section');
+    sec.id = 'view-weather';
+    sec.className = 'hidden';
+    sec.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+      '<h2 style="margin:0; font-size:17px; color:#38bdf8;">🌤️ Πρόγνωση Καιρού 7 Ημερών</h2>' +
+      '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadWeatherTab(true)">🔄 Ανανέωση</button>' +
+    '</div><div id="weatherCardsBox"></div>';
+    mainEl.appendChild(sec);
+  }
+});
+</script>
 </body>
 </html>
