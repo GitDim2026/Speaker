@@ -2294,8 +2294,7 @@ async function processMatchesWorkbook(wb) {
       const expIso = toIsoDate(getCellVal(row, 23));
       const expDesc = String(getCellVal(row, 24) || '').trim();
       const expAmt = Number(getCellVal(row, 25)) || 0;
-      let expNote = '';
-      for (let nc = 22; nc <= 26; nc++) {
+let expNote = (window._driveExpenseNotes && window._driveExpenseNotes[rIdx]) || '';      for (let nc = 22; nc <= 26; nc++) {
         const nObj = row.getCell(nc).note;
         if (!nObj) continue;
         const txt = typeof nObj === 'string' ? nObj : (nObj.texts ? nObj.texts.map(t => t.text).join('') : '');
@@ -2444,8 +2443,7 @@ async function syncFromGoogleDrive() {
       document.body.appendChild(s);
     });
 
-window._driveExpenseComments = (b64 && typeof b64 === 'object' && b64.comments) ? b64.comments : {};
-const rawB64 = (b64 && typeof b64 === 'object') ? b64.b64 : b64;
+window._driveExpenseNotes = (b64 && typeof b64 === 'object' && b64.notes) ? b64.notes : {};const rawB64 = (b64 && typeof b64 === 'object') ? b64.b64 : b64;
 const binStr = atob(String(rawB64).trim());
     const bytes = new Uint8Array(binStr.length);
     for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
