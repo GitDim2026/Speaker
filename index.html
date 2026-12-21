@@ -2294,10 +2294,14 @@ async function processMatchesWorkbook(wb) {
       const expIso = toIsoDate(getCellVal(row, 23));
       const expDesc = String(getCellVal(row, 24) || '').trim();
       const expAmt = Number(getCellVal(row, 25)) || 0;
-      const cMap = window._driveExpenseComments || {};
-      const matchedComment = cMap[expDesc] || cMap[String(expAmt)] || cMap[expAmt + ' €'] || cMap[expAmt + '€'] || '';
-      const rawNote = matchedComment || row.getCell(25).note || row.getCell(24).note || '';
-      const expNote = typeof rawNote === 'string' ? rawNote.trim() : (rawNote && rawNote.texts ? rawNote.texts.map(t => t.text).join('').trim() : '');
+      let expNote = '';
+      for (let nc = 22; nc <= 26; nc++) {
+        const nObj = row.getCell(nc).note;
+        if (!nObj) continue;
+        const txt = typeof nObj === 'string' ? nObj : (nObj.texts ? nObj.texts.map(t => t.text).join('') : '');
+        const cleaned = txt.replace(/^[^:\n]+:\s*\n?/, '').trim();
+        if (cleaned) { expNote = cleaned; break; }
+      }
       if (expIso && expAmt > 0) {
         const fullDesc = expNote ? `${expDesc} (${expNote})` : expDesc;
         parsedExpenses.push({ exp_date: expIso, description: fullDesc, amount: expAmt });
