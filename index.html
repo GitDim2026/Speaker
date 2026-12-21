@@ -2289,17 +2289,17 @@ async function processMatchesWorkbook(wb) {
   ws.eachRow({ includeEmpty: false }, (row, rIdx) => {
     if (rIdx < 8) return;
 
-        // 1. Έξοδα Σεζόν (Στήλες W=23 Ημερομηνία, X=24 Περιγραφή, Y=25 Ποσό, από γραμμή 9)
+    // 1. Έξοδα Σεζόν (Στήλες W=23 Ημερομηνία, X=24 Περιγραφή, Y=25 Ποσό, από γραμμή 9)
     if (rIdx >= 9) {
       const expIso = toIsoDate(getCellVal(row, 23));
       const expDesc = String(getCellVal(row, 24) || '').trim();
       const expAmt = Number(getCellVal(row, 25)) || 0;
+      const rawNote = row.getCell(25).note || row.getCell(24).note || '';
+      const expNote = typeof rawNote === 'string' ? rawNote.trim() : (rawNote && rawNote.texts ? rawNote.texts.map(t => t.text).join('').trim() : '');
       if (expIso && expAmt > 0) {
-        parsedExpenses.push({ exp_date: expIso, description: expDesc, amount: expAmt });
+        parsedExpenses.push({ exp_date: expIso, description: expDesc, amount: expAmt, notes: expNote });
       }
     }
-
-
     // 2. Αγώνες Δημήτρη & Υπόλοιπων Speakers (μόνο έως σήμερα)
     if (stopReadingMatches) return;
     const dayName = String(getCellVal(row, 2) || '').trim().toUpperCase();
