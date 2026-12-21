@@ -17,7 +17,9 @@
     html, body { max-width: 100%; overflow-x: hidden; background: #0f172a; color: #f8fafc; padding-bottom: 65px; }
     main, header, nav, .card { max-width: 100%; box-sizing: border-box; }
     #nextStandingsBox, #famMembersGrid, #famSchoolSection { max-width: 100%; overflow-x: auto; }
-    @media (max-width: 520px) {
+        #view-sports, #view-sports .card, #aekGamesBox, #sportsBox { max-width: 100% !important; box-sizing: border-box !important; overflow-x: hidden !important; }
+    #view-sports .row-item { padding: 8px 6px !important; gap: 4px !important; font-size: 12px !important; }
+	@media (max-width: 520px) {
       .row-item { flex-wrap: wrap !important; gap: 4px !important; padding: 8px !important; font-size: 12px !important; }
       #myMatchesBox .row-item, #nextMatchesBox .row-item { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; }
     }

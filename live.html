@@ -83,7 +83,11 @@
     }
     #appScreen { display: block !important; }
     #whatsNextWrapper input[type="checkbox"] { display: none !important; }
-    main { padding-top: 42px !important; margin-top: 12px !important; }
+    main { padding-top: 42px !important; margin-top: 12px !important; max-width: 100% !important; box-sizing: border-box !important; overflow-x: hidden !important; }
+    #view-sports, #view-sports .card, #aekGamesBox, #sportsBox { max-width: 100% !important; box-sizing: border-box !important; overflow-x: hidden !important; }
+    @media (max-width: 520px) {
+      #view-sports .row-item { padding: 8px 6px !important; gap: 4px !important; font-size: 12px !important; }
+    }
   </style>
   <link rel="manifest" href="/manifest-live.json?v=5">
   <link rel="icon" type="image/png" sizes="512x512" href="/icon-live.png">
