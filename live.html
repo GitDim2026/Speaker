@@ -142,12 +142,12 @@
       <div><h1>✦ KariotelloMpompolakiaApp</h1><p class="sub">Live Πρόγραμμα & Αγώνες</p></div>
       <div style="display:flex; gap:8px; align-items:center;"><span id="statusBadge" class="badge">● Online</span></div>
     </header>
-    <nav style="display:flex; justify-content:center; gap:8px; padding:8px; background:#1e293b; border-bottom:1px solid #334155; position:sticky; top:62px; z-index:10; overflow-x:auto;">
-      <button id="tab-family" class="active" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('family'); initFamilyTab();">👨‍👩‍👧‍👦 Πρόγραμμα</button>
-      <button id="tab-next" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('next')">🔥 What's Next!!!</button>
-      <button id="tab-sports" style="flex:0 0 auto; width:auto; padding:10px 18px; font-size:14px; font-weight:700; border-radius:10px;" onclick="switchTab('sports'); startLastNewsLive();">Last News!!</button>
-        <button id="tab-weather" style="flex:0 0 auto; width:auto; padding:10px 14px; font-size:14px; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('weather'); loadWeatherTab();">🌤️ Καιρός</button>
-</nav>
+  <nav style="display:flex !important; justify-content:center !important; flex-wrap:wrap !important; gap:4px !important; padding:4px !important; background:#1e293b; border-bottom:1px solid #334155; width:100% !important; max-width:100% !important; box-sizing:border-box !important;">
+    <button id="tab-family" class="active" style="flex:0 1 auto !important; width:auto !important; padding:8px 8px !important; font-size:12px !important; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('family')">👨‍👩‍👧‍👦 Πρόγραμμα</button>
+    <button id="tab-next" style="flex:0 1 auto !important; width:auto !important; padding:8px 8px !important; font-size:12px !important; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('next')">🔥 What's Next!!!</button>
+    <button id="tab-sports" style="flex:0 1 auto !important; width:auto !important; padding:8px 8px !important; font-size:12px !important; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('sports')">📺 Last News!!</button>
+    <button id="tab-weather" style="flex:0 1 auto !important; width:auto !important; padding:8px 8px !important; font-size:12px !important; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('weather'); loadWeatherTab();">🌤️ Καιρός</button>
+  </nav>
    <main>
       <section id="view-next">
         <style>
