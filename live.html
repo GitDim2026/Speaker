@@ -123,10 +123,15 @@
         document.getElementById('liveGateErr').style.display = 'block';
       }
     }
-    window.addEventListener('DOMContentLoaded', function() {
-      if (localStorage.getItem('live_kario_auth') !== 'ok') {
-        document.getElementById('livePassGate').style.display = 'flex';
-      }
+  window.addEventListener('DOMContentLoaded', function() {
+    if (new URLSearchParams(window.location.search).get('key') === 'KarioBomp') {
+      localStorage.setItem('live_kario_auth', 'ok');
+      var spEl = document.getElementById('splashScreen');
+      if (spEl) spEl.remove();
+    }
+    if (localStorage.getItem('live_kario_auth') !== 'ok') {
+      document.getElementById('livePassGate').style.display = 'flex';
+    }
       // Αυτόματο άνοιγμα του 1ου tab: Πρόγραμμα
       setTimeout(function() {
         if (typeof switchTab === 'function') switchTab('family');
