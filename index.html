@@ -2490,18 +2490,16 @@ async function loadGreekChannelsTab(force) {
   if (tvBtn) tvBtn.classList.add('active');
   let sec = document.getElementById('view-tv');
   if (!sec) {
-    const famSec = document.getElementById('view-family');
-    const parentEl = famSec ? famSec.parentElement : document.querySelector('main');
-    if (parentEl) {
-      sec = document.createElement('section');
-      sec.id = 'view-tv';
-      sec.className = 'hidden';
-      sec.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
-        '<h2 style="margin:0; font-size:17px; color:#38bdf8;">📺 Πρόγραμμα Ελληνικών Καναλιών — Σήμερα</h2>' +
-        '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadGreekChannelsTab(true)">🔄 Ανανέωση</button>' +
-      '</div><div id="greekTvBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; align-items:start;"></div>';
-      parentEl.appendChild(sec);
-    }
+    sec = document.createElement('section');
+    sec.id = 'view-tv';
+    sec.style.cssText = 'max-width:1400px; margin:14px auto; padding:0 12px;';
+    sec.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+      '<h2 style="margin:0; font-size:17px; color:#38bdf8;">📺 Πρόγραμμα Ελληνικών Καναλιών — Σήμερα</h2>' +
+      '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadGreekChannelsTab(true)">🔄 Ανανέωση</button>' +
+    '</div><div id="greekTvBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; align-items:start;"></div>';
+    const navEl = document.querySelector('nav');
+    if (navEl) navEl.insertAdjacentElement('afterend', sec);
+    else document.body.appendChild(sec);
   }
   if (sec) {
     sec.classList.remove('hidden');
