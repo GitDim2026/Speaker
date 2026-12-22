@@ -2594,7 +2594,6 @@ async function loadGreekChannelsTab(force) {
     box.innerHTML = '<p class="sub" style="color:#f87171;">❌ Αδυναμία φόρτωσης προγράμματος TV: ' + (err.message || err) + '</p>';
   }
 }
-  document.querySelectorAll('nav button:not(#tab-tv)').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('view-tv'); if (s) { s.style.display = 'none'; s.classList.add('hidden'); } document.querySelectorAll('button').forEach(x => { if ((x.textContent || '').includes('Εξαγωγή Excel')) x.parentElement.style.display = ''; }); }));
 document.addEventListener('click', function(e) {
   const btn = e.target && e.target.closest ? e.target.closest('button') : null;
   if (!btn) return;
