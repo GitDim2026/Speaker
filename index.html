@@ -1738,7 +1738,13 @@ const DEFAULT_SCHOOL_SCHEDULES = {
       '13:30 ΑΚΜ (ΣΑΜΑΡΑ Δ)'
     ]
   },
-  'Βικτώρια': {}
+  'Βικτώρια': {
+    'ΔΕΥΤΕΡΑ': ['08:15 ΒΙΟΛΟΓΙΑ', '09:05 ΦΥΣΙΚΗ', '10:00 ΦΥΣΙΚΗ', '10:55 ΧΗΜΕΙΑ', '11:50 ΕΚΘΕΣΗ', '12:40 ΘΡΗΣΚΕΥΤΙΚΑ', '13:30 ΓΥΜΝΑΣΤΙΚΗ'],
+    'ΤΡΙΤΗ': ['08:15 ΧΗΜΕΙΑ', '09:05 ΙΣΤΟΡΙΑ', '10:00 ΒΙΟΛΟΓΙΑ', '10:55 ΦΥΣΙΚΗ', '11:50 ΕΚΘΕΣΗ', '12:40 ΕΚΘΕΣΗ', '13:30 ΑΓΓΛΙΚΑ'],
+    'ΤΕΤΑΡΤΗ': ['08:15 ΧΗΜΕΙΑ', '09:05 ΦΥΣΙΚΗ', '10:00 ΙΣΤΟΡΙΑ', '10:55 ΒΙΟΛΟΓΙΑ', '11:50 ΑΓΓΛΙΚΑ', '12:40 ΓΥΜΝΑΣΤΙΚΗ'],
+    'ΠΕΜΠΤΗ': ['08:15 ΕΚΘΕΣΗ', '09:05 ΕΚΘΕΣΗ', '10:00 ΧΗΜΕΙΑ', '10:55 ΒΙΟΛΟΓΙΑ', '11:50 ΒΙΟΛΟΓΙΑ', '12:40 ΦΥΣΙΚΗ'],
+    'ΠΑΡΑΣΚΕΥΗ': ['08:15 ΧΗΜΕΙΑ', '09:05 ΧΗΜΕΙΑ', '10:00 ΦΥΣΙΚΗ', '10:55 ΒΙΟΛΟΓΙΑ', '11:50 ΕΚΘΕΣΗ', '12:40 ΓΥΜΝΑΣΤΙΚΗ']
+  }
 };
 
 let SCHOOL_SCHEDULES = JSON.parse(localStorage.getItem('salonicup_school_schedules') || 'null') || DEFAULT_SCHOOL_SCHEDULES;
@@ -1762,10 +1768,13 @@ async function syncFamilyCloud(saveMode) {
           if (Array.isArray(d.custom)) {
             customFamilyEvents = d.custom;
           }
-          if (d.school && typeof d.school === 'object') {
-            SCHOOL_SCHEDULES = Object.assign({}, DEFAULT_SCHOOL_SCHEDULES, d.school);
-            localStorage.setItem('salonicup_school_schedules', JSON.stringify(SCHOOL_SCHEDULES));
+        if (d.school && typeof d.school === 'object') {
+          SCHOOL_SCHEDULES = Object.assign({}, DEFAULT_SCHOOL_SCHEDULES, d.school);
+          if (!SCHOOL_SCHEDULES['Βικτώρια'] || Object.keys(SCHOOL_SCHEDULES['Βικτώρια']).length === 0) {
+            SCHOOL_SCHEDULES['Βικτώρια'] = DEFAULT_SCHOOL_SCHEDULES['Βικτώρια'];
           }
+          localStorage.setItem('salonicup_school_schedules', JSON.stringify(SCHOOL_SCHEDULES));
+        }
         }
         localStorage.setItem('salonicup_family_events', JSON.stringify(customFamilyEvents));
       }
