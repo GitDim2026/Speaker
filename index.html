@@ -2483,7 +2483,11 @@ const GREEK_CHANNELS = [
 ];
 
 let tvLoadedAt = 0;
-
+async function loadGreekChannelsTab(force) {
+  document.querySelectorAll('main > section').forEach(s => { s.style.display = 'none'; s.classList.add('hidden'); });
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  const tvBtn = document.getElementById('tab-tv');
+  if (tvBtn) tvBtn.classList.add('active');
   let sec = document.getElementById('view-tv');
   if (!sec) {
     const famSec = document.getElementById('view-family');
