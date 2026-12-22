@@ -2488,8 +2488,8 @@ async function loadGreekChannelsTab(force) {
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   const tvBtn = document.getElementById('tab-tv');
   if (tvBtn) tvBtn.classList.add('active');
-  document.querySelectorAll('button').forEach(b => { if ((b.textContent || '').includes('Εξαγωγή Excel')) b.parentElement.style.display = 'none'; });
-
+b.parentElement!):
+document.querySelectorAll('button').forEach(b => { if ((b.textContent || '').includes('Εξαγωγή Excel')) b.style.display = 'none'; });
   let sec = document.getElementById('view-tv');
   if (!sec) {
     sec = document.createElement('section');
@@ -2602,8 +2602,7 @@ document.addEventListener('click', function(e) {
   if (btn.id && btn.id.startsWith('tab-')) {
     const s = document.getElementById('view-tv');
     if (s) { s.style.display = 'none'; s.classList.add('hidden'); }
-    document.querySelectorAll('button').forEach(x => { if ((x.textContent || '').includes('Εξαγωγή Excel')) x.parentElement.style.display = ''; });
-  }
+document.querySelectorAll('button').forEach(x => { if ((x.textContent || '').includes('Εξαγωγή Excel')) x.style.display = ''; });  }
 }); 
  </script>
 </body>
