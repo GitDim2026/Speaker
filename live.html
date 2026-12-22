@@ -2075,7 +2075,7 @@ async function loadGreekChannelsTab(force) {
     box.innerHTML = '<p class="sub" style="color:#f87171;">❌ Αδυναμία φόρτωσης προγράμματος TV: ' + (err.message || err) + '</p>';
   }
 }
-
+docment.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => { if (b.id !== 'tab-weather') { const w = document.getElementById('view-weather'); if (w) w.classList.add('hidden'); } if (b.id !== 'tab-tv') { const t = document.getElementById('view-tv'); if (t) t.classList.add('hidden'); } }));
 </script>
 </body>
 </html>
