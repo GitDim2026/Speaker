@@ -127,7 +127,7 @@
       <button id="tab-finance" style="flex:0 0 auto;" onclick="switchTab('finance')">Ταμείο €</button>
       <button id="tab-sports" style="flex:0 0 auto;" onclick="switchTab('sports'); startLastNewsLive();">Last News!!</button>
       <button id="tab-family" style="flex:0 0 auto; width:auto !important;" onclick="switchTab('family'); initFamilyTab();">👨‍👩‍👧‍👦 Πρόγραμμα</button>
-    <button id="tab-tv" style="flex:0 0 auto; width:auto !important;" onclick="switchTab('tv'); setTimeout(loadGreekChannelsTab, 10);">📺 Greek Channels</button>
+    <button id="tab-tv" style="flex:0 0 auto; width:auto !important;" onclick="loadGreekChannelsTab();">📺 Greek Channels</button>
 	</nav>
    <main>
       <section id="view-next">
@@ -2595,6 +2595,16 @@ async function loadGreekChannelsTab(force) {
   }
 }
   document.querySelectorAll('nav button:not(#tab-tv)').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('view-tv'); if (s) { s.style.display = 'none'; s.classList.add('hidden'); } document.querySelectorAll('button').forEach(x => { if ((x.textContent || '').includes('Εξαγωγή Excel')) x.parentElement.style.display = ''; }); }));
-  </script>
+document.addEventListener('click', function(e) {
+  const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+  if (!btn) return;
+  if (btn.id === 'tab-tv') { loadGreekChannelsTab(); return; }
+  if (btn.id && btn.id.startsWith('tab-')) {
+    const s = document.getElementById('view-tv');
+    if (s) { s.style.display = 'none'; s.classList.add('hidden'); }
+    document.querySelectorAll('button').forEach(x => { if ((x.textContent || '').includes('Εξαγωγή Excel')) x.parentElement.style.display = ''; });
+  }
+}); 
+ </script>
 </body>
 </html>
