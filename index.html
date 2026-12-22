@@ -2484,10 +2484,11 @@ const GREEK_CHANNELS = [
 
 let tvLoadedAt = 0;
 
-async function loadGreekChannelsTab(force) {
   let sec = document.getElementById('view-tv');
   if (!sec) {
-    const mainEl = document.querySelector('main');
+    const famSec = document.getElementById('view-family');
+    const parentEl = famSec ? famSec.parentElement : document.querySelector('main');
+    if (parentEl) {
     if (mainEl) {
       sec = document.createElement('section');
       sec.id = 'view-tv';
