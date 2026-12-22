@@ -2501,7 +2501,8 @@ async function loadGreekChannelsTab(force) {
     '</div><div id="greekTvBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; align-items:start;"></div>';
     const appEl = document.getElementById('appScreen');
     const hdrEl = appEl ? appEl.querySelector('header') : null;
-    if (hdrEl) hdrEl.insertAdjacentElement('afterend', sec);
+    const navEl = document.querySelector('nav');
+    if (navEl) navEl.parentElement.insertAdjacentElement('afterend', sec);
     else if (appEl) appEl.appendChild(sec);
   }
   if (sec) {
