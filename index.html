@@ -2489,7 +2489,6 @@ let tvLoadedAt = 0;
     const famSec = document.getElementById('view-family');
     const parentEl = famSec ? famSec.parentElement : document.querySelector('main');
     if (parentEl) {
-    if (mainEl) {
       sec = document.createElement('section');
       sec.id = 'view-tv';
       sec.className = 'hidden';
@@ -2497,13 +2496,14 @@ let tvLoadedAt = 0;
         '<h2 style="margin:0; font-size:17px; color:#38bdf8;">📺 Πρόγραμμα Ελληνικών Καναλιών — Σήμερα</h2>' +
         '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadGreekChannelsTab(true)">🔄 Ανανέωση</button>' +
       '</div><div id="greekTvBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; align-items:start;"></div>';
-      mainEl.appendChild(sec);
+      parentEl.appendChild(sec);
     }
   }
   if (sec) {
     sec.classList.remove('hidden');
     sec.style.setProperty('display', 'block', 'important');
   }
+
   const box = document.getElementById('greekTvBox');
   if (!box) return;
   if (!force && tvLoadedAt && (Date.now() - tvLoadedAt < 1800000) && box.children.length) return;
