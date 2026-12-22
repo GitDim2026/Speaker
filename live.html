@@ -156,6 +156,7 @@
     <button id="tab-next" style="flex:0 1 auto !important; width:auto !important; padding:8px 8px !important; font-size:12px !important; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('next')">🔥 What's Next!!!</button>
     <button id="tab-sports" style="flex:0 1 auto !important; width:auto !important; padding:8px 8px !important; font-size:12px !important; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('sports')">📺 Last News!!</button>
     <button id="tab-weather" style="flex:0 1 auto !important; width:auto !important; padding:8px 8px !important; font-size:12px !important; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('weather'); loadWeatherTab();">🌤️ Καιρός</button>
+      <button id="tab-tv" style="flex:0 1 auto !important; width:auto !important; padding:8px 8px !important; font-size:12px !important; font-weight:700; border-bottom:3px solid transparent;" onclick="switchTab('tv'); loadGreekChannelsTab();">📺 Greek Channels</button>
   </nav>
    <main>
       <section id="view-next">
@@ -1948,6 +1949,123 @@ document.addEventListener('DOMContentLoaded', function() {
 '</div><div id="weatherCardsBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px; align-items:start;"></div>';    mainEl.appendChild(sec);
   }
 });
+const GREEK_CHANNELS = [
+  { key: 'ERT1', label: 'ΕΡΤ1', aliases: ['ΕΡΤ1', 'ΕΡΤ 1', 'ERT1', 'ERT 1', 'ET1'], color: '#38bdf8', hex: '#0284c7' },
+  { key: 'ERT2', label: 'ΕΡΤ2', aliases: ['ΕΡΤ2', 'ΕΡΤ 2', 'ERT2', 'ERT 2', 'ET2'], color: '#60a5fa', hex: '#2563eb' },
+  { key: 'ERT3', label: 'ΕΡΤ3', aliases: ['ΕΡΤ3', 'ΕΡΤ 3', 'ERT3', 'ERT 3', 'ET3'], color: '#818cf8', hex: '#4f46e5' },
+  { key: 'MEGA', label: 'MEGA', aliases: ['MEGA', 'MEGA TV'], color: '#f87171', hex: '#dc2626' },
+  { key: 'ANT1', label: 'ANT1', aliases: ['ANT1', 'ΑΝΤ1', 'ANT1 TV'], color: '#fbbf24', hex: '#d97706' },
+  { key: 'STAR', label: 'STAR', aliases: ['STAR', 'STAR CHANNEL'], color: '#a78bfa', hex: '#7c3aed' },
+  { key: 'ALPHA', label: 'ALPHA', aliases: ['ALPHA', 'ALPHA TV'], color: '#34d399', hex: '#059669' },
+  { key: 'SKAI', label: 'ΣΚΑΪ', aliases: ['ΣΚΑΪ', 'ΣΚΑΙ', 'SKAI'], color: '#2dd4bf', hex: '#0d9488' },
+  { key: 'OPEN', label: 'OPEN', aliases: ['OPEN', 'OPEN BEYOND', 'OPEN TV'], color: '#fb923c', hex: '#ea580c' }
+];
+
+let tvLoadedAt = 0;
+
+async function loadGreekChannelsTab(force) {
+  let sec = document.getElementById('view-tv');
+  if (!sec) {
+    const mainEl = document.querySelector('main');
+    if (mainEl) {
+      sec = document.createElement('section');
+      sec.id = 'view-tv';
+      sec.className = 'hidden';
+      sec.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+        '<h2 style="margin:0; font-size:17px; color:#38bdf8;">📺 Πρόγραμμα Ελληνικών Καναλιών — Σήμερα</h2>' +
+        '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadGreekChannelsTab(true)">🔄 Ανανέωση</button>' +
+      '</div><div id="greekTvBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; align-items:start;"></div>';
+      mainEl.appendChild(sec);
+    }
+  }
+  if (sec) sec.classList.remove('hidden');
+
+  const box = document.getElementById('greekTvBox');
+  if (!box) return;
+  if (!force && tvLoadedAt && (Date.now() - tvLoadedAt < 1800000) && box.children.length) return;
+
+  box.innerHTML = '<p class="sub">⏳ Φόρτωση προγράμματος ημέρας για τα 9 κανάλια...</p>';
+
+  var sl3 = String.fromCharCode(47);
+  var idPart = 'AKfycbzaBtMS9iqvOOZqxldPypJvBwoTVgi_C4VuR7ig6ABrx2bvOv3mNinh_V91ZjTdqTNP';
+  var hostPart = 'script.' + 'google.com' + sl3 + 'macros' + sl3 + 's' + sl3;
+  var cbName = '_tvProgCb_' + Date.now();
+  var scriptUrl = 'https:' + sl3 + sl3 + hostPart + idPart + sl3 + 'exec?mode=tv&callback=' + cbName;
+
+  try {
+    const res = await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      const timer = setTimeout(() => { delete window[cbName]; s.remove(); reject(new Error('Timeout')); }, 15000);
+      window[cbName] = (d) => { clearTimeout(timer); delete window[cbName]; s.remove(); resolve(d); };
+      s.onerror = () => { clearTimeout(timer); delete window[cbName]; s.remove(); reject(new Error('Script error')); };
+      s.src = scriptUrl;
+      document.body.appendChild(s);
+    });
+
+    const doc = new DOMParser().parseFromString((res && res.html) || '', 'text/html');
+    const parsedByCh = {};
+    GREEK_CHANNELS.forEach(c => { parsedByCh[c.key] = []; });
+
+    const allNodes = Array.from(doc.querySelectorAll('h1, h2, h3, h4, .channel-title, [class*="channel"], li, tr, div'));
+    let curKey = null;
+    const seenPairs = new Set();
+
+    allNodes.forEach(el => {
+      if (el.children.length > 4) return;
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!txt) return;
+
+      if (txt.length <= 20) {
+        const up = txt.toUpperCase();
+        const foundCh = GREEK_CHANNELS.find(c => c.aliases.some(a => up === a));
+        if (foundCh) { curKey = foundCh.key; return; }
+      }
+
+      if (curKey) {
+        const m = txt.match(/^(\d{1,2}:\d{2})\s+(.{2,120})$/);
+        if (m) {
+          const timeStr = m[1].padStart(5, '0');
+          const titleStr = m[2].trim();
+          const sig = curKey + '|' + timeStr + '|' + titleStr;
+          if (!seenPairs.has(sig)) {
+            seenPairs.add(sig);
+            parsedByCh[curKey].push({ time: timeStr, title: titleStr });
+          }
+        }
+      }
+    });
+
+    const now = new Date();
+    const nowHHMM = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+    tvLoadedAt = Date.now();
+    box.innerHTML = GREEK_CHANNELS.map((ch, idx) => {
+      const items = parsedByCh[ch.key] || [];
+      let nextMarked = false;
+      const rowsHtml = items.length ? items.map(it => {
+        const isPast = it.time < nowHHMM && it.time >= '06:00';
+        const isNext = !isPast && !nextMarked;
+        if (isNext) nextMarked = true;
+        const badge = isNext
+          ? '<span style="background:#059669; color:#fff; padding:1px 5px; border-radius:5px; font-size:9px; font-weight:800;">ΕΠΟΜΕΝΟ</span>'
+          : '';
+        return '<div class="row-item" style="border-left:2px solid ' + ch.hex + '; opacity:' + (isPast ? '0.55' : '1') + '; display:grid; grid-template-columns: 44px 1fr auto; align-items:center; gap:6px; padding:5px 7px; font-size:12px;">' +
+          '<span style="color:' + ch.color + '; font-weight:800;">' + it.time + '</span>' +
+          '<span style="color:#f1f5f9; font-weight:600;">' + it.title + '</span>' +
+          badge +
+        '</div>';
+      }).join('') : '<p class="sub" style="font-size:12px; margin:0;">Δεν βρέθηκαν καταχωρίσεις για σήμερα.</p>';
+
+      return '<div class="card" style="border-color:' + ch.hex + '; margin-bottom:0;">' +
+        '<h3 style="color:' + ch.color + '; margin:0 0 8px 0; font-size:15px;">' + (idx + 1) + '. 📺 ' + ch.label + '</h3>' +
+        rowsHtml +
+      '</div>';
+    }).join('');
+  } catch (err) {
+    box.innerHTML = '<p class="sub" style="color:#f87171;">❌ Αδυναμία φόρτωσης προγράμματος TV: ' + (err.message || err) + '</p>';
+  }
+}
+
 </script>
 </body>
 </html>
