@@ -127,7 +127,7 @@
       <button id="tab-finance" style="flex:0 0 auto;" onclick="switchTab('finance')">Ταμείο €</button>
       <button id="tab-sports" style="flex:0 0 auto;" onclick="switchTab('sports'); startLastNewsLive();">Last News!!</button>
       <button id="tab-family" style="flex:0 0 auto; width:auto !important;" onclick="switchTab('family'); initFamilyTab();">👨‍👩‍👧‍👦 Πρόγραμμα</button>
-	    <button id="tab-tv" style="flex:0 0 auto; width:auto !important;" onclick="switchTab('tv'); loadGreekChannelsTab();">📺 Greek Channels</button>
+    <button id="tab-tv" style="flex:0 0 auto; width:auto !important;" onclick="switchTab('tv'); setTimeout(loadGreekChannelsTab, 10);">📺 Greek Channels</button>
 	</nav>
    <main>
       <section id="view-next">
@@ -2499,8 +2499,10 @@ async function loadGreekChannelsTab(force) {
       mainEl.appendChild(sec);
     }
   }
-  if (sec) sec.classList.remove('hidden');
-
+  if (sec) {
+    sec.classList.remove('hidden');
+    sec.style.setProperty('display', 'block', 'important');
+  }
   const box = document.getElementById('greekTvBox');
   if (!box) return;
   if (!force && tvLoadedAt && (Date.now() - tvLoadedAt < 1800000) && box.children.length) return;
