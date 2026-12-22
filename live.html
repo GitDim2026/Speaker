@@ -2053,7 +2053,9 @@ async function loadGreekChannelsTab(force) {
       const items = parsedByCh[ch.key] || [];
       let nextMarked = false;
       const rowsHtml = items.length ? items.map(it => {
-        const isPast = it.time < nowHHMM && it.time >= '06:00';
+        const adjTime = (it.time < '04:50') ? (String(Number(it.time.slice(0, 2)) + 24) + it.time.slice(2)) : it.time;
+        const adjNow = (nowHHMM < '04:50') ? (String(Number(nowHHMM.slice(0, 2)) + 24) + nowHHMM.slice(2)) : nowHHMM;
+        const isPast = adjTime < adjNow;
         const isNext = !isPast && !nextMarked;
         if (isNext) nextMarked = true;
         const badge = isNext
