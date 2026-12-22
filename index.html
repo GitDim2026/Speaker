@@ -2488,6 +2488,8 @@ async function loadGreekChannelsTab(force) {
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   const tvBtn = document.getElementById('tab-tv');
   if (tvBtn) tvBtn.classList.add('active');
+  document.querySelectorAll('button').forEach(b => { if ((b.textContent || '').includes('Εξαγωγή Excel')) b.parentElement.style.display = 'none'; });
+
   let sec = document.getElementById('view-tv');
   if (!sec) {
     sec = document.createElement('section');
@@ -2497,9 +2499,10 @@ async function loadGreekChannelsTab(force) {
       '<h2 style="margin:0; font-size:17px; color:#38bdf8;">📺 Πρόγραμμα Ελληνικών Καναλιών — Σήμερα</h2>' +
       '<button class="btn-sm" style="background:#0284c7; color:#fff;" onclick="loadGreekChannelsTab(true)">🔄 Ανανέωση</button>' +
     '</div><div id="greekTvBox" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; align-items:start;"></div>';
-    const navEl = document.querySelector('nav');
-    if (navEl) navEl.insertAdjacentElement('afterend', sec);
-    else document.body.appendChild(sec);
+    const appEl = document.getElementById('appScreen');
+    const hdrEl = appEl ? appEl.querySelector('header') : null;
+    if (hdrEl) hdrEl.insertAdjacentElement('afterend', sec);
+    else if (appEl) appEl.appendChild(sec);
   }
   if (sec) {
     sec.classList.remove('hidden');
@@ -2591,6 +2594,7 @@ async function loadGreekChannelsTab(force) {
     box.innerHTML = '<p class="sub" style="color:#f87171;">❌ Αδυναμία φόρτωσης προγράμματος TV: ' + (err.message || err) + '</p>';
   }
 }
+  document.querySelectorAll('nav button:not(#tab-tv)').forEach(b => b.addEventListener('click', () => { const s = document.getElementById('view-tv'); if (s) { s.style.display = 'none'; s.classList.add('hidden'); } document.querySelectorAll('button').forEach(x => { if ((x.textContent || '').includes('Εξαγωγή Excel')) x.parentElement.style.display = ''; }); }));
   </script>
 </body>
 </html>
